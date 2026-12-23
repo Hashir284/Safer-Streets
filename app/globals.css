@@ -1,0 +1,165 @@
+@import 'leaflet/dist/leaflet.css';
+@import 'leaflet.markercluster/dist/MarkerCluster.css';
+@import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --onyx: #111111;
+  --charcoal: #1f1f1f;
+  --deep: #292929;
+  --crimson: #dc2626;
+  --bright: #ff6b6b;
+  --soft: #f8f8f8;
+  --muted: #a1a1aa;
+  --line: #333333;
+  --amber: #f59e0b;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--onyx);
+  color: var(--soft);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+::selection { background: var(--crimson); color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #161616; }
+::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
+
+:focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-crimson px-6 py-3 font-heading text-sm font-bold text-white shadow-crimson transition-all duration-300 hover:bg-bright hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-charcoal px-6 py-3 font-heading text-sm font-bold text-soft transition-all duration-300 hover:border-crimson hover:text-white hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 font-heading text-sm font-semibold text-muted transition hover:text-white hover:bg-deep disabled:opacity-60;
+  }
+  .card {
+    @apply rounded-3xl border border-line bg-charcoal shadow-premium;
+  }
+  .input {
+    @apply w-full rounded-2xl border border-line bg-onyx px-4 py-3 text-sm text-soft placeholder:text-muted/60 transition focus:border-crimson focus:outline-none focus:ring-2 focus:ring-crimson/30 disabled:opacity-60;
+  }
+  .label {
+    @apply mb-1.5 block font-heading text-xs font-bold uppercase tracking-wider text-muted;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-crimson/40 bg-crimson/10 px-4 py-1.5 font-heading text-[11px] font-bold uppercase tracking-[0.18em] text-bright;
+  }
+  .section-title {
+    @apply font-display text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl;
+  }
+  .nav-link {
+    @apply relative px-1 py-2 font-heading text-[13px] font-semibold text-muted transition hover:text-white;
+  }
+  .table-head {
+    @apply px-4 py-3 text-left font-heading text-[11px] font-bold uppercase tracking-wider text-muted;
+  }
+  .table-cell {
+    @apply px-4 py-3.5 text-sm text-soft align-middle;
+  }
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0; bottom: 0;
+  height: 2px; width: 100%;
+  background: var(--crimson);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .35s cubic-bezier(.22,1,.36,1);
+}
+.nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); }
+.nav-link.active { color: #fff; }
+
+.hero-vignette {
+  background:
+    linear-gradient(180deg, rgba(17,17,17,.55) 0%, rgba(17,17,17,.35) 40%, rgba(17,17,17,.92) 100%),
+    linear-gradient(90deg, rgba(17,17,17,.88) 0%, rgba(17,17,17,.45) 55%, rgba(220,38,38,.18) 100%);
+}
+.crimson-glow {
+  background: radial-gradient(ellipse 60% 50% at 70% 20%, rgba(220,38,38,.22), transparent 65%);
+}
+.grid-pattern {
+  background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.leaflet-container {
+  background: #161616;
+  font-family: var(--font-inter), sans-serif;
+  z-index: 0;
+}
+.leaflet-popup-content-wrapper {
+  background: #1f1f1f;
+  color: #f8f8f8;
+  border: 1px solid #333;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -24px rgba(0,0,0,.8);
+}
+.leaflet-popup-tip { background: #1f1f1f; }
+.leaflet-popup-content { margin: 14px 16px; line-height: 1.45; }
+.leaflet-bar a { background: #1f1f1f; color: #f8f8f8; border-color: #333; }
+.leaflet-bar a:hover { background: #292929; }
+.marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: rgba(220,38,38,.35); }
+.marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
+  background: #dc2626; color: #fff; font-weight: 700;
+}
+.srk-pin {
+  width: 30px; height: 30px; border-radius: 9999px 9999px 9999px 4px;
+  transform: rotate(-45deg);
+  border: 2px solid #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 24px rgba(0,0,0,.55);
+}
+.srk-pin span { transform: rotate(45deg); color: #fff; font-size: 12px; font-weight: 800; }
+
+@keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.pulse-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton {
+  background: linear-gradient(90deg, #1f1f1f 25%, #2c2c2c 50%, #1f1f1f 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in .35s cubic-bezier(.22,1,.36,1); }
+@keyframes modal-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+.modal-in { animation: modal-in .35s cubic-bezier(.22,1,.36,1); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+  animation: spin .7s linear infinite; display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media print {
+  body { background: #fff; color: #111; }
+  .no-print { display: none !important; }
+  .card { border-color: #ddd; background: #fff; color: #111; box-shadow: none; }
+}

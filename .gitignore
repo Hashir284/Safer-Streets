@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.env.local
+.env*.local
+*.log
+.DS_Store
+# Generated at build from *.png.b64.txt
+public/icons/*.png

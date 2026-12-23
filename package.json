@@ -1,0 +1,41 @@
+{
+  "dependencies": {
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-brands-svg-icons": "^7.3.1",
+    "@fortawesome/free-regular-svg-icons": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/react-fontawesome": "^3.5.0",
+    "bcryptjs": "^3.0.2",
+    "cloudinary": "^2.6.0",
+    "gsap": "^3.13.0",
+    "leaflet": "^1.9.4",
+    "leaflet.markercluster": "^1.5.3",
+    "mongoose": "^8.14.0",
+    "next": "^15.5.9",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "recharts": "^3.0.0"
+  },
+  "description": "SafeRoute Karachi \u2014 Report. Respond. Protect. Urban road and street safety platform.",
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "autoprefixer": "^10.4.21",
+    "eslint": "^9.26.0",
+    "eslint-config-next": "^15.5.9",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17"
+  },
+  "name": "saferoute-karachi",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev -H 127.0.0.1 -p 3000",
+    "icons": "python3 scripts/generate-icons.py",
+    "lint": "eslint .",
+    "seed": "node --env-file-if-exists=.env.local scripts/seed.mjs",
+    "start": "next start -H 127.0.0.1 -p 3000",
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "prebuild": "node scripts/ensure-icons.mjs"
+  },
+  "version": "1.0.0"
+}
