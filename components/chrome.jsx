@@ -239,17 +239,17 @@ export function Footer() {
       <div aria-hidden="true" className="crimson-glow pointer-events-none absolute inset-0 opacity-60" />
       <div className="relative mx-auto max-w-shell px-4 pt-14 sm:px-6 lg:px-10 lg:pt-20">
         {/* pro-max CTA band */}
-        <div data-footer-in className="relative mb-14 overflow-hidden rounded-[32px] border border-crimson/35 bg-charcoal/90 px-6 py-10 shadow-premium sm:px-10 lg:mb-16 lg:px-14 lg:py-14">
+        <div data-footer-in className="footer-cta relative mb-16 overflow-hidden rounded-[36px] px-6 py-12 sm:px-10 lg:mb-20 lg:px-16 lg:py-16">
           <div aria-hidden="true" className="crimson-glow pointer-events-none absolute inset-0" />
           <div aria-hidden="true" className="grid-pattern-fine pointer-events-none absolute inset-0 opacity-50" />
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-crimson to-transparent" />
           <div className="relative grid items-center gap-8 lg:grid-cols-[1.6fr_1fr]">
             <div>
               <p className="eyebrow-plain"><Icon name="faShieldHalved" /> SafeRoute Karachi</p>
-              <h2 className="mt-4 font-display text-3xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl">
+              <h2 className="mt-5 font-display text-4xl font-bold leading-[1.03] tracking-tight text-white sm:text-6xl">
                 See a hazard?<br /><span className="text-bright">Report it. Track it. Fix it.</span>
               </h2>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#d4d4d8] sm:text-lg">
                 One photo and a map pin start a verified workflow — citizen report, authority
                 verification, field repair and proof before anything is marked resolved.
               </p>
@@ -263,7 +263,7 @@ export function Footer() {
               </Link>
               <div className="flex flex-wrap gap-2 lg:justify-end" aria-label="Platform capabilities">
                 {[['faMapLocationDot', 'Live Safety Map'], ['faRobot', 'AI Hazard Intelligence'], ['faCircleCheck', 'Verified Resolution']].map(([icon, label]) => (
-                  <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-onyx/70 px-3 py-1.5 font-heading text-[10px] font-bold uppercase tracking-wider text-soft">
+                  <span key={label} className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/55 px-4 py-2 font-heading text-xs font-extrabold uppercase tracking-wider text-white">
                     <Icon name={icon} className="text-bright" />{label}
                   </span>
                 ))}
@@ -271,69 +271,36 @@ export function Footer() {
             </div>
           </div>
         </div>
-        <div data-footer-in className="grid gap-12 lg:grid-cols-[1.5fr_repeat(3,1fr)] lg:gap-10">
+        <div data-footer-in className="grid gap-14 md:grid-cols-2 lg:grid-cols-[1.65fr_repeat(3,1fr)] lg:gap-12">
           <div>
             <Logo />
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted">
+            <p className="mt-6 max-w-md text-base leading-relaxed text-[#d4d4d8]">
               SafeRoute Karachi helps citizens report road and street hazards, enables authorities to
               coordinate verified repairs, and shows dangerous locations on a live safety map.
             </p>
-            <p className="mt-5 font-display text-base font-bold tracking-tight text-white">
+            <p className="mt-6 font-display text-2xl font-bold tracking-tight text-white">
               Report. <span className="text-bright">Respond.</span> Protect.
             </p>
             <div className="mt-7 flex flex-wrap gap-2.5">
-              <Link href="/register" className="btn-primary btn-sm">
+              <Link href="/register" className="btn-primary !px-6 !py-3">
                 <Icon name="faTriangleExclamation" /> Report a Hazard
               </Link>
-              <Link href="/safety-map" className="btn-outline btn-sm">
+              <Link href="/safety-map" className="btn-outline !px-6 !py-3">
                 <Icon name="faMapLocationDot" className="text-bright" /> Safety Map
               </Link>
             </div>
-            <p className="mt-7 flex max-w-sm items-start gap-2.5 text-xs leading-relaxed text-muted">
+            <p className="mt-7 flex max-w-md items-start gap-2.5 text-sm leading-relaxed text-[#c9c9cf]">
               <Icon name="faShieldHalved" className="mt-0.5 shrink-0 text-bright" />
               Hazard information is public so streets get safer. Personal information stays private —
               public views never expose citizen contact details.
             </p>
-            {/* creator contact — owner-ordered details only */}
-            <div className="mt-7 max-w-sm rounded-3xl border border-line bg-white/[0.03] p-4 shadow-premium backdrop-blur">
-              <p className="flex items-center gap-2 font-heading text-[10px] font-bold uppercase tracking-[0.24em] text-bright">
-                <Icon name="faBolt" /> Get in touch
-              </p>
-              <div className="mt-3 grid gap-2">
-                <a href="https://wa.me/923193879205" target="_blank" rel="noopener noreferrer"
-                  className="group flex items-center gap-3 rounded-2xl border border-line bg-onyx/70 px-3.5 py-3 transition duration-300 hover:-translate-y-0.5 hover:border-crimson/70 hover:shadow-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson/15 text-lg text-bright ring-1 ring-crimson/40 transition group-hover:bg-crimson group-hover:text-white">
-                    <Icon name="faWhatsapp" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-heading text-[10px] font-bold uppercase tracking-widest text-muted">WhatsApp</span>
-                    <span className="block truncate text-sm font-bold text-white">03193879205</span>
-                  </span>
-                  <Icon name="faArrowUpRightFromSquare" className="ml-auto shrink-0 text-[10px] text-muted transition group-hover:text-bright" />
-                </a>
-                <a href="mailto:hashirdev68@gmail.com"
-                  className="group flex items-center gap-3 rounded-2xl border border-line bg-onyx/70 px-3.5 py-3 transition duration-300 hover:-translate-y-0.5 hover:border-crimson/70 hover:shadow-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson/15 text-base text-bright ring-1 ring-crimson/40 transition group-hover:bg-crimson group-hover:text-white">
-                    <Icon name="faEnvelope" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-heading text-[10px] font-bold uppercase tracking-widest text-muted">Email</span>
-                    <span className="block truncate text-sm font-bold text-white">hashirdev68@gmail.com</span>
-                  </span>
-                  <Icon name="faArrowUpRightFromSquare" className="ml-auto shrink-0 text-[10px] text-muted transition group-hover:text-bright" />
-                </a>
-              </div>
-              <p className="mt-4 border-t border-line pt-3.5 text-center font-display text-sm font-bold tracking-tight text-white">
-                This web created by <span className="text-bright">Md. Hashir</span>
-              </p>
-            </div>
           </div>
           {cols.map(([title, links]) => (
             <nav key={title} aria-label={title}>
-              <h3 className="flex items-center gap-3 font-heading text-xs font-bold uppercase tracking-eyebrow text-white">
-                <span aria-hidden="true" className="h-px w-6 bg-crimson" />{title}
+              <h3 className="flex items-center gap-3 font-heading text-sm font-extrabold uppercase tracking-[0.2em] text-white">
+                <span aria-hidden="true" className="h-[3px] w-8 rounded-full bg-gradient-to-r from-crimson to-bright" />{title}
               </h3>
-              <ul className="mt-5 space-y-3">
+              <ul className="mt-6 space-y-2.5">
                 {links.map(([label, href]) => (
                   <li key={label}>
                     <Link href={href} className="footer-link">
@@ -346,9 +313,46 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-line pt-8 text-center sm:flex-row sm:text-left">
-          <p className="text-xs text-muted">© {year} SafeRoute Karachi. Safer Streets. Smarter Karachi.</p>
-          <nav aria-label="Legal" className="flex items-center gap-5 text-xs font-semibold text-muted">
+
+        <div data-footer-in className="mt-14">
+            {/* creator contact — owner-ordered details only */}
+            <div className="footer-contact relative overflow-hidden rounded-[30px] p-6 sm:p-8">
+              <p className="flex items-center gap-2 font-heading text-xs font-extrabold uppercase tracking-[0.24em] text-bright">
+                <Icon name="faBolt" /> Get in touch
+              </p>
+              <div className="mt-5 grid gap-4 md:grid-cols-2">
+                <a href="https://wa.me/923193879205" target="_blank" rel="noopener noreferrer"
+                  className="footer-contact-row group flex items-center gap-4 rounded-2xl px-4 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-bright to-crimson text-2xl text-white shadow-crimson transition group-hover:-rotate-6 group-hover:scale-110">
+                    <Icon name="faWhatsapp" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-heading text-[11px] font-extrabold uppercase tracking-[0.18em] text-bright">WhatsApp</span>
+                    <span className="mt-0.5 block truncate font-display text-xl font-bold tracking-tight text-white">03193879205</span>
+                  </span>
+                  <Icon name="faArrowUpRightFromSquare" className="ml-auto shrink-0 text-[10px] text-muted transition group-hover:text-bright" />
+                </a>
+                <a href="mailto:hashirdev68@gmail.com"
+                  className="footer-contact-row group flex items-center gap-4 rounded-2xl px-4 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-bright to-crimson text-xl text-white shadow-crimson transition group-hover:-rotate-6 group-hover:scale-110">
+                    <Icon name="faEnvelope" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-heading text-[11px] font-extrabold uppercase tracking-[0.18em] text-bright">Email</span>
+                    <span className="mt-0.5 block truncate font-display text-lg font-bold tracking-tight text-white sm:text-xl">hashirdev68@gmail.com</span>
+                  </span>
+                  <Icon name="faArrowUpRightFromSquare" className="ml-auto shrink-0 text-[10px] text-muted transition group-hover:text-bright" />
+                </a>
+              </div>
+              <p className="flex items-center justify-center rounded-2xl border border-crimson/45 bg-gradient-to-r from-crimson/25 via-crimson/10 to-transparent px-5 py-4 text-center font-display text-xl font-bold tracking-tight text-white">
+                This web created by&nbsp;<span className="text-bright">Md. Hashir</span>
+              </p>
+            </div>
+        </div>
+
+        <div className="mt-16 flex flex-col items-center justify-between gap-5 border-t border-white/10 pt-9 text-center sm:flex-row sm:text-left">
+          <p className="text-sm font-medium text-[#c9c9cf]">© {year} SafeRoute Karachi. Safer Streets. Smarter Karachi.</p>
+          <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-5 text-sm font-bold text-[#c9c9cf]">
             <Link href="/privacy" className="transition hover:text-white">Privacy Policy</Link>
             <span aria-hidden="true" className="h-3 w-px bg-line" />
             <Link href="/terms" className="transition hover:text-white">Terms &amp; Conditions</Link>
@@ -356,7 +360,7 @@ export function Footer() {
             <Link href="/contact" className="transition hover:text-white">Contact</Link>
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="Back to top"
-              className="group flex h-10 w-10 items-center justify-center rounded-full border border-line bg-charcoal text-bright transition duration-300 hover:border-crimson hover:bg-crimson hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
+              className="group flex h-12 w-12 items-center justify-center rounded-full border border-crimson/50 bg-crimson/15 text-bright shadow-crimson transition duration-300 hover:-translate-y-1 hover:bg-crimson hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
               <Icon name="faArrowUpRightFromSquare" className="-rotate-45 text-xs transition group-hover:-translate-y-0.5" />
             </button>
           </nav>
@@ -365,7 +369,7 @@ export function Footer() {
 
       {/* editorial wordmark */}
       <div aria-hidden="true" className="mask-fade-b relative select-none overflow-hidden">
-        <p data-footer-word className="whitespace-nowrap text-center font-display text-[clamp(2.6rem,9.6vw,10rem)] font-bold leading-[0.92] tracking-mega">
+        <p data-footer-word className="whitespace-nowrap text-center font-display text-[clamp(2.9rem,10.4vw,11.5rem)] font-bold leading-[0.92] tracking-mega">
           <span className="text-outline">SAFEROUTE</span>{' '}
           <span className="text-outline-crimson">KARACHI</span>
         </p>

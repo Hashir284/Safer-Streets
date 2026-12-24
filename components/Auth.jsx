@@ -10,7 +10,7 @@ import { Icon, Logo, apiFetch, useToast } from './ui';
 /* Cinematic split-screen shell: Karachi image panel + editorial form column.
    GSAP stagger entrance (reduced-motion safe, cleaned up). Inputs are never
    re-mounted by the animation — it only transforms wrapper blocks. */
-function AuthShell({ title, subtitle, children, image = IMAGES.cityNight, eyebrow = 'SafeRoute Karachi' }) {
+function AuthShell({ title, subtitle, children, image = IMAGES.cityNight, eyebrow = 'SafeRoute Karachi', wide = false }) {
   const rootRef = useRef(null);
   useEffect(() => {
     let ctx; let cancelled = false;
@@ -63,7 +63,7 @@ function AuthShell({ title, subtitle, children, image = IMAGES.cityNight, eyebro
       <section className="relative flex items-start justify-center px-4 py-10 sm:px-8 lg:items-center lg:py-14">
         <div className="grid-pattern pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
         <div className="crimson-glow pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="relative w-full max-w-[480px]">
+        <div className={`relative w-full ${wide ? 'max-w-[620px]' : 'max-w-[500px]'}`}>
           <div data-auth-in className="mb-8 flex items-center justify-between gap-3">
             <Logo />
             <Link href="/" className="btn-ghost !px-3 !text-xs">
@@ -71,8 +71,8 @@ function AuthShell({ title, subtitle, children, image = IMAGES.cityNight, eyebro
             </Link>
           </div>
           <p data-auth-in className="eyebrow">{eyebrow}</p>
-          <h1 data-auth-in className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-[40px]">{title}</h1>
-          <p data-auth-in className="mt-2.5 max-w-md text-sm leading-relaxed text-muted">{subtitle}</p>
+          <h1 data-auth-in className="mt-3 font-display text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-[46px]">{title}</h1>
+          <p data-auth-in className="mt-3 max-w-lg text-[15px] leading-relaxed text-[#c9c9cf]">{subtitle}</p>
           <span data-auth-in className="mt-6 block h-1 w-16 rounded-full bg-gradient-to-r from-crimson to-bright" aria-hidden="true" />
           <div data-auth-in className="mt-7">{children}</div>
           <p data-auth-in className="mt-9 flex items-center gap-2 text-[11px] leading-relaxed text-muted">
@@ -233,7 +233,7 @@ export function LoginForm() {
   };
 
   return (
-    <AuthShell title="Welcome back" eyebrow="Sign in" subtitle="Sign in to your citizen, authority, field-team or admin portal.">
+    <AuthShell wide title="Welcome back" eyebrow="Sign in" subtitle="Sign in to your citizen, authority, field-team or admin portal.">
       <form onSubmit={submit} className="space-y-4">
         <ErrorBox error={error} />
         <Field id="login-email" label="Email address" icon="faEnvelope">
@@ -267,52 +267,52 @@ export function LoginForm() {
       </form>
 
       {DEMO_ACCOUNTS.length > 0 && (
-        <section aria-label="Demo accounts" className="mt-8">
+        <section aria-label="Demo accounts" className="mt-10">
           <div className="flex items-center gap-3" aria-hidden="true">
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-crimson/60" />
-            <span className="flex items-center gap-2 font-heading text-[10px] font-bold uppercase tracking-[0.24em] text-bright">
+            <span className="h-[2px] flex-1 rounded-full bg-gradient-to-r from-transparent to-crimson" />
+            <span className="flex items-center gap-2 rounded-full border border-crimson/50 bg-crimson/15 px-4 py-1.5 font-heading text-[11px] font-extrabold uppercase tracking-[0.22em] text-bright shadow-crimson">
               <Icon name="faBolt" /> Demo Accounts — One Tap Login
             </span>
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-crimson/60" />
+            <span className="h-[2px] flex-1 rounded-full bg-gradient-to-l from-transparent to-crimson" />
           </div>
-          <div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+          <p className="mt-3 text-center text-sm text-[#c9c9cf]">
+            Explore every portal instantly — tap a card and you are in.
+          </p>
+          <div className="mt-5 grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
             {DEMO_ACCOUNTS.map((demo) => {
               const loading = demoBusy === demo.role;
               return (
                 <button key={demo.role} type="button" onClick={() => demoLogin(demo)}
                   disabled={busy || done} aria-busy={loading}
                   aria-label={`Sign in as demo ${demo.label}`}
-                  className="group relative overflow-hidden rounded-2xl border border-line bg-charcoal/90 p-4 text-left shadow-premium transition duration-300 hover:-translate-y-0.5 hover:border-crimson/70 hover:shadow-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson disabled:cursor-not-allowed disabled:opacity-60">
-                  <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-crimson to-bright opacity-70 transition group-hover:opacity-100" aria-hidden="true" />
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson/15 text-base text-bright ring-1 ring-crimson/40 transition group-hover:bg-crimson group-hover:text-white">
+                  className="demo-card group focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
+                  <span className="relative flex items-start justify-between gap-3">
+                    <span className="demo-icon">
                       {loading ? <span className="spinner" aria-hidden="true" /> : <Icon name={demo.icon} />}
                     </span>
-                    <span className="flex items-center gap-1 rounded-full border border-line bg-onyx/70 px-2 py-0.5 font-heading text-[9px] font-bold uppercase tracking-widest text-muted">
-                      <Icon name="faBolt" className="text-[8px] text-bright" /> Demo
+                    <span className="flex items-center gap-1.5 rounded-full border border-bright/50 bg-black/55 px-3 py-1 font-heading text-[10px] font-extrabold uppercase tracking-[0.18em] text-bright">
+                      <Icon name="faBolt" className="text-[9px]" /> Demo
                     </span>
                   </span>
-                  <span className="mt-3 block font-heading text-sm font-bold text-white">{demo.label}</span>
-                  <span className="block text-[11px] text-muted">{demo.blurb}</span>
-                  <span className="mt-2.5 flex items-center gap-1.5 text-xs text-soft/90">
-                    <Icon name="faEnvelope" className="shrink-0 text-[10px] text-bright/80" />
-                    <span className="truncate">{demo.email}</span>
+                  <span className="relative mt-4 block font-display text-[22px] font-bold leading-tight tracking-tight text-white">{demo.label}</span>
+                  <span className="relative mt-1 block text-sm font-medium text-[#c9c9cf]">{demo.blurb}</span>
+                  <span className="relative mt-4 grid gap-2">
+                    <span className="demo-cred">
+                      <Icon name="faEnvelope" className="shrink-0 text-bright" />
+                      <span className="truncate">{demo.email}</span>
+                    </span>
+                    <span className="demo-cred">
+                      <Icon name="faLock" className="shrink-0 text-bright" />
+                      <span className="truncate font-mono text-[13px] tracking-wide">{demo.password}</span>
+                    </span>
                   </span>
-                  <span className="mt-1 flex items-center gap-1.5 text-xs text-soft/90">
-                    <Icon name="faLock" className="shrink-0 text-[10px] text-bright/80" />
-                    <span className="truncate font-mono text-[11px]">{demo.password}</span>
-                  </span>
-                  <span className="mt-3 flex items-center gap-1.5 font-heading text-[11px] font-bold uppercase tracking-wider text-bright">
-                    {loading ? 'Signing in…' : <>Tap to sign in <Icon name="faArrowRight" className="text-[9px] transition group-hover:translate-x-0.5" /></>}
+                  <span className="demo-cta relative mt-4">
+                    {loading ? 'Signing in…' : <>Tap to sign in <Icon name="faArrowRight" className="text-[11px] transition group-hover:translate-x-1" /></>}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted">
-            <Icon name="faCircleInfo" className="text-bright/70" />
-            Demo accounts for exploring every portal — tap a card to enter instantly.
-          </p>
         </section>
       )}
     </AuthShell>

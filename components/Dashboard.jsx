@@ -108,19 +108,19 @@ function Kpi({ icon, label, value, hint, accent = false, index = 0 }) {
     'bg-deep text-bright border border-line',
   ];
   return (
-    <div className={`card group relative h-full overflow-hidden p-5 transition duration-300 hover:-translate-y-1 hover:border-crimson/60 ${accent ? '!border-crimson/55' : ''}`}>
+    <div className={`kpi-card group relative h-full overflow-hidden rounded-[26px] p-6 ${accent ? '!border-crimson/60' : ''}`}>
       {accent && <div className="crimson-glow pointer-events-none absolute inset-0" aria-hidden="true" />}
       <span aria-hidden="true" className="absolute right-4 top-3 font-display text-[11px] font-bold tracking-widest text-muted/50">
         {String(index + 1).padStart(2, '0')}
       </span>
       <div className="relative flex items-center justify-between">
-        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl transition group-hover:scale-110 group-hover:-rotate-6 ${tones[index % tones.length]}`}>
+        <span className={`flex h-14 w-14 items-center justify-center rounded-[18px] text-xl transition duration-500 group-hover:scale-110 group-hover:-rotate-6 ${tones[index % tones.length]}`}>
           <Icon name={icon} />
         </span>
-        <span className={`font-display font-bold text-white ${accent ? 'text-4xl' : 'text-3xl'}`}>{value}</span>
+        <span className={`font-display font-bold tracking-tight text-white ${accent ? 'text-5xl' : 'text-[42px] leading-none'}`}>{value}</span>
       </div>
-      <p className="relative mt-3.5 font-heading text-xs font-bold uppercase tracking-wider text-muted">{label}</p>
-      {hint && <p className="relative mt-1 truncate text-xs text-muted" title={hint}>{hint}</p>}
+      <p className="relative mt-4 font-heading text-[13px] font-extrabold uppercase tracking-[0.14em] text-[#d4d4d8]">{label}</p>
+      {hint && <p className="relative mt-1.5 truncate text-[13px] font-medium text-muted" title={hint}>{hint}</p>}
       <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-gradient-to-r from-crimson to-bright transition-transform duration-500 ${accent ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
     </div>
   );
@@ -263,7 +263,7 @@ export default function Dashboard({ role, section }) {
   ] : [];
 
   const sidebar = (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between px-5 pb-4 pt-6">
         <Logo compact={collapsed} />
         <button type="button" aria-label="Close sidebar"
@@ -273,29 +273,29 @@ export default function Dashboard({ role, section }) {
         </button>
       </div>
       {!collapsed ? (
-        <div className="relative mx-4 mb-4 overflow-hidden rounded-3xl border border-crimson/35 bg-crimson/8 px-4 py-3.5">
+        <div className="side-user-card relative mx-4 mb-5 overflow-hidden rounded-[26px] px-5 py-5">
           <div className="crimson-glow pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-crimson font-display text-base font-bold text-white shadow-crimson">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-bright to-crimson font-display text-xl font-bold text-white shadow-crimson ring-1 ring-white/25">
               {user.name.charAt(0)}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-              <p className="truncate text-xs text-muted">{user.email}</p>
+              <p className="break-words font-display text-[17px] font-bold leading-snug text-white">{user.name}</p>
+              <p className="mt-0.5 break-all text-[13px] font-medium text-[#d4d4d8]">{user.email}</p>
             </div>
           </div>
-          <p className="relative mt-3 flex items-center gap-2 font-heading text-[10px] font-bold uppercase tracking-[0.18em] text-bright">
+          <p className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-bright/45 bg-black/45 px-3 py-1.5 font-heading text-[11px] font-extrabold uppercase tracking-[0.16em] text-bright">
             <Icon name={ROLE_META[role].icon} /> {ROLE_LABELS[role]} Portal
           </p>
-          <p className="relative mt-0.5 text-[11px] text-muted">{ROLE_META[role].tagline}</p>
+          <p className="relative mt-2.5 text-[13px] font-medium text-[#d4d4d8]">{ROLE_META[role].tagline}</p>
         </div>
       ) : (
-        <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-crimson font-display text-base font-bold text-white shadow-crimson"
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-[18px] bg-gradient-to-br from-bright to-crimson font-display text-xl font-bold text-white shadow-crimson ring-1 ring-white/25"
           title={`${user.name} — ${ROLE_LABELS[role]}`}>
           {user.name.charAt(0)}
         </div>
       )}
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4" aria-label={`${ROLE_LABELS[role]} navigation`}>
+      <nav className="scroll-slim min-h-0 flex-1 space-y-1.5 overflow-y-auto px-4 pb-5" aria-label={`${ROLE_LABELS[role]} navigation`}>
         {nav.map(([slug, label, icon], i) => {
           const active = section === slug;
           const group = NAV_GROUP[slug] || 'Menu';
@@ -304,20 +304,19 @@ export default function Dashboard({ role, section }) {
           return (
             <div key={slug}>
               {showGroup && (
-                <p className="px-3.5 pb-1.5 pt-4 font-heading text-[10px] font-bold uppercase tracking-[0.22em] text-muted/80">
+                <p className="flex items-center gap-2.5 px-2 pb-2 pt-5 font-heading text-[11px] font-extrabold uppercase tracking-[0.24em] text-bright/90">
                   {group}
                 </p>
               )}
               <Link href={`${BASE[role]}/${slug}`} onClick={() => setSidebarOpen(false)}
                 title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined}
-                className={`group relative flex min-h-11 items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson ${
-                  active ? 'bg-crimson text-white shadow-crimson' : 'text-muted hover:bg-deep hover:text-white'} ${collapsed ? 'justify-center !px-0' : ''}`}
+                className={`side-nav-item group focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson ${
+                  active ? 'active' : ''} ${collapsed ? 'justify-center !px-0' : ''}`}
                 aria-current={active ? 'page' : undefined}>
-                {active && <span aria-hidden="true" className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-bright" />}
-                <Icon name={icon} className={`w-4 shrink-0 transition group-hover:scale-110 ${active ? 'text-white' : 'text-bright/80 group-hover:text-bright'}`} />
+                <span className="side-icon"><Icon name={icon} /></span>
                 {!collapsed && <span className="flex-1 truncate">{label}</span>}
                 {!collapsed && count > 0 && (
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${active ? 'bg-white text-crimson' : 'bg-crimson text-white'}`}>{count}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${active ? 'bg-white text-crimson' : 'bg-crimson text-white shadow-crimson'}`}>{count}</span>
                 )}
                 {collapsed && count > 0 && (
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-bright" aria-hidden="true" />
@@ -327,38 +326,38 @@ export default function Dashboard({ role, section }) {
           );
         })}
       </nav>
-      <div className="space-y-1 border-t border-line p-3">
+      <div className="mt-auto space-y-1.5 border-t border-white/10 bg-black/30 p-4">
         <Link href="/" title={collapsed ? 'Public Website' : undefined}
-          className={`flex min-h-11 items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-deep hover:text-white ${collapsed ? 'justify-center !px-0' : ''}`}>
-          <Icon name="faHouse" className="w-4 shrink-0 text-bright/80" />{!collapsed && 'Public Website'}
+          className={`side-nav-item w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson ${collapsed ? 'justify-center !px-0' : ''}`}>
+          <span className="side-icon"><Icon name="faHouse" /></span>{!collapsed && 'Public Website'}
         </Link>
         <button type="button" onClick={logout} title={collapsed ? 'Sign Out' : undefined}
-          className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-crimson/15 hover:text-bright ${collapsed ? 'justify-center !px-0' : ''}`}>
-          <Icon name="faRightFromBracket" className="w-4 shrink-0" />{!collapsed && 'Sign Out'}
+          className={`side-nav-item w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson ${collapsed ? 'justify-center !px-0' : ''}`}>
+          <span className="side-icon"><Icon name="faRightFromBracket" /></span>{!collapsed && 'Sign Out'}
         </button>
         <button type="button" onClick={() => setCollapsed((v) => !v)}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
-          className={`hidden min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-deep hover:text-white lg:flex ${collapsed ? 'justify-center !px-0' : ''}`}>
-          <Icon name={collapsed ? 'faChevronRight' : 'faChevronLeft'} className="w-4 shrink-0" />{!collapsed && 'Collapse'}
+          className={`side-nav-item hidden w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson lg:flex ${collapsed ? 'justify-center !px-0' : ''}`}>
+          <span className="side-icon"><Icon name={collapsed ? 'faChevronRight' : 'faChevronLeft'} /></span>{!collapsed && 'Collapse'}
         </button>
       </div>
     </div>
   );
   return (
-    <div className="min-h-screen bg-onyx">
-      <aside className={`fixed inset-y-0 left-0 z-[90] hidden border-r border-line bg-charcoal transition-all duration-300 lg:block ${collapsed ? 'w-[76px]' : 'w-72'}`}>
+    <div className="min-h-screen bg-[#0a0a0a]">
+      <aside className={`side-shell fixed inset-y-0 left-0 z-[90] hidden transition-all duration-500 ease-cinematic lg:block ${collapsed ? 'w-[88px]' : 'w-[304px]'}`}>
         {sidebar}
       </aside>
       {sidebarOpen && (
         <div className="fixed inset-0 z-[95] lg:hidden">
           <button type="button" aria-label="Close menu overlay" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
-          <aside className="modal-in absolute inset-y-0 left-0 w-[84vw] max-w-xs border-r border-line bg-charcoal">{sidebar}</aside>
+          <aside className="side-shell modal-in absolute inset-y-0 left-0 w-[86vw] max-w-[320px]">{sidebar}</aside>
         </div>
       )}
 
-      <div className={`transition-all duration-300 ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-72'}`}>
-        <header className="no-print sticky top-0 z-[80] border-b border-line bg-onyx/92 backdrop-blur-xl">
-          <div className="flex h-[72px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className={`dash-canvas min-h-screen transition-all duration-500 ease-cinematic ${collapsed ? 'lg:pl-[88px]' : 'lg:pl-[304px]'}`}>
+        <header className="no-print sticky top-0 z-[80] border-b border-white/10 bg-[#0d0d0d]/92 shadow-premium backdrop-blur-xl">
+          <div className="flex h-[80px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <button type="button" aria-label="Open sidebar" className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-charcoal text-white lg:hidden"
               onClick={() => setSidebarOpen(true)}>
               <Icon name="faBars" />
@@ -476,7 +475,7 @@ export default function Dashboard({ role, section }) {
                         </span>
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-white">{user.name}</p>
-                          <p className="truncate text-xs text-muted">{user.email}</p>
+                          <p className="mt-0.5 truncate text-[13px] font-medium text-[#d4d4d8]">{user.email}</p>
                         </div>
                       </div>
                       <p className="relative mt-3"><Badge tone="crimson">{ROLE_LABELS[user.role]}</Badge></p>
@@ -515,8 +514,8 @@ export default function Dashboard({ role, section }) {
                 ...(section === 'dashboard' ? [] : [{ label: NAV_GROUP[section] || 'Portal' }]),
                 { label: title },
               ]} />
-              <h2 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white sm:text-[34px] sm:leading-tight">{title}</h2>
-              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{subtitle}</p>
+              <h2 className="mt-3 font-display text-[32px] font-bold leading-[1.05] tracking-tight text-white sm:text-[42px]">{title}</h2>
+              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[#c9c9cf]">{subtitle}</p>
               {dataMode === 'memory-demo' && (
                 <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-full border border-amberwarn/45 bg-amberwarn/10 px-3.5 py-1.5 text-xs font-semibold text-amberwarn">
                   <Icon name="faDatabase" /> Demo data mode — seeded records, resets on restart. Set MONGODB_URI for Atlas persistence.
@@ -622,15 +621,15 @@ function Overview({ role, user, reports, allReports, teams, notifications, analy
 
   return (
     <div className="space-y-6">
-      <section className="dash-in relative overflow-hidden rounded-[28px] border border-line bg-charcoal p-6 shadow-premium sm:p-8">
+      <section className="panel-rich dash-in relative overflow-hidden rounded-[32px] p-7 sm:p-10">
         <div className="crimson-glow pointer-events-none absolute inset-0" />
         <div className="relative flex flex-wrap items-center justify-between gap-5">
           <div>
             <p className="eyebrow"><Icon name="faShieldHalved" /> {ROLE_LABELS[role]} Portal</p>
-            <h3 className="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">
+            <h3 className="mt-4 font-display text-[32px] font-bold leading-tight tracking-tight text-white sm:text-[40px]">
               Assalam-o-Alaikum, {user.name.split(' ')[0]}.
             </h3>
-            <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted">
+            <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-[#d4d4d8]">
               {role === 'citizen' && 'Report hazards, track verified repairs and see dangerous locations near you.'}
               {role === 'authority' && 'Review citizen reports, verify evidence, assign field teams and approve only proven resolutions.'}
               {role === 'field-team' && 'Accept assignments, document before/after evidence and submit completion for verification.'}
@@ -642,16 +641,16 @@ function Overview({ role, user, reports, allReports, teams, notifications, analy
           {role === 'field-team' && <Link href="/field-team/today" className="btn-primary"><Icon name="faCalendarDays" /> Today&apos;s Tasks</Link>}
           {role === 'admin' && <Link href="/admin/analytics" className="btn-primary"><Icon name="faChartLine" /> View Analytics</Link>}
         </div>
-        <dl className="relative mt-7 grid grid-cols-2 gap-3 border-t border-line pt-5 sm:grid-cols-4">
+        <dl className="relative mt-8 grid grid-cols-2 gap-3 border-t border-white/10 pt-6 sm:grid-cols-4">
           {[
             ['Open hazards', open.length, 'text-white'],
             ['Critical open', open.filter((r) => r.priority === 'Critical').length, 'text-bright'],
             ['Verified resolved', count(allReports, ['Resolved']), 'text-white'],
             ['Awaiting verification', count(allReports, ['Awaiting Verification', 'Work Completed']), 'text-white'],
           ].map(([k, v, cls]) => (
-            <div key={k}>
-              <dd className={`font-display text-2xl font-bold ${cls}`}>{v}</dd>
-              <dt className="mt-0.5 font-heading text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{k}</dt>
+            <div key={k} className="rounded-2xl border border-white/10 bg-black/40 px-4 py-4">
+              <dd className={`font-display text-4xl font-bold tracking-tight ${cls}`}>{v}</dd>
+              <dt className="mt-1 font-heading text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#c9c9cf]">{k}</dt>
             </div>
           ))}
         </dl>
@@ -684,7 +683,7 @@ function Overview({ role, user, reports, allReports, teams, notifications, analy
         return (
           <section className="card dash-in overflow-hidden" aria-label={queueTitle}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-deep/50 px-5 py-4 sm:px-6">
-              <h3 className="flex items-center gap-2.5 font-display text-base font-bold text-white">
+              <h3 className="flex items-center gap-3 font-display text-xl font-bold text-white">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-crimson text-white shadow-crimson"><Icon name="faFlag" /></span>
                 {queueTitle}
               </h3>
@@ -717,7 +716,7 @@ function Overview({ role, user, reports, allReports, teams, notifications, analy
       <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
         <section className="dash-in min-w-0">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="font-display text-lg font-bold text-white">
+            <h3 className="font-display text-[22px] font-bold text-white">
               {role === 'citizen' ? 'Your Recent Reports' : role === 'field-team' ? 'Your Assignments' : 'Recent Reports'}
             </h3>
             <Link href={`${BASE[role]}/${role === 'citizen' ? 'my-reports' : role === 'field-team' ? 'assignments' : 'reports'}`}
@@ -727,7 +726,7 @@ function Overview({ role, user, reports, allReports, teams, notifications, analy
             user={user} teams={teams} onChanged={reload} showReporter={role !== 'citizen'} />
         </section>
         <section className="card dash-in h-fit min-w-0 p-5 sm:p-6">
-          <h3 className="font-display text-lg font-bold text-white">Recent Activity</h3>
+          <h3 className="font-display text-[22px] font-bold text-white">Recent Activity</h3>
           <ul className="relative mt-4 space-y-4 before:absolute before:bottom-2 before:left-[17px] before:top-2 before:w-px before:bg-line">
             {notifications.slice(0, 6).map((n) => (
               <li key={n._id} className="relative flex gap-3">

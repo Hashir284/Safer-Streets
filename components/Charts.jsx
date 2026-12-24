@@ -8,8 +8,8 @@ import {
 import { Icon } from './ui';
 
 const COLORS = ['#DC2626', '#FF6B6B', '#F59E0B', '#FFFFFF', '#A1A1AA', '#7F1D1D', '#52525B', '#FCA5A5'];
-const axis = { stroke: '#A1A1AA', fontSize: 11, tickLine: false, axisLine: { stroke: '#333333' } };
-const legendStyle = { fontSize: 11, color: '#A1A1AA', fontFamily: 'var(--font-manrope), sans-serif', fontWeight: 600 };
+const axis = { stroke: '#C9C9CF', fontSize: 12.5, tickLine: false, axisLine: { stroke: '#333333' } };
+const legendStyle = { fontSize: 12.5, color: '#D4D4D8', fontFamily: 'var(--font-manrope), sans-serif', fontWeight: 600 };
 const cursorFill = { fill: 'rgba(220,38,38,.08)' };
 
 function useAnimate() {
@@ -58,15 +58,15 @@ const hasData = (data) => Array.isArray(data) && data.some((d) => Object.values(
 
 export function ChartCard({ title, subtitle, children, className = '', action, badge, height = 260 }) {
   return (
-    <section className={`card group relative overflow-hidden p-5 transition hover:border-crimson/45 sm:p-6 ${className}`}>
+    <section className={`panel-rich group relative overflow-hidden rounded-[28px] p-6 transition hover:border-crimson/55 sm:p-7 ${className}`}>
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-crimson/70 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-2.5 font-display text-base font-bold text-white">
+          <h3 className="flex items-center gap-3 font-display text-xl font-bold tracking-tight text-white">
             <span className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-crimson to-bright" aria-hidden="true" />
             <span className="truncate">{title}</span>
           </h3>
-          {subtitle && <p className="mt-1 pl-3.5 text-xs leading-relaxed text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-1.5 pl-4 text-sm leading-relaxed text-[#c9c9cf]">{subtitle}</p>}
         </div>
         {badge && (
           <span className="shrink-0 rounded-full border border-crimson/40 bg-crimson/10 px-2.5 py-1 font-heading text-[10px] font-bold uppercase tracking-wider text-bright">{badge}</span>

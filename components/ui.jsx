@@ -126,13 +126,13 @@ export function Logo({ compact = false, light = true }) {
   return (
     <Link href="/" className="group flex items-center gap-3 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson"
       aria-label="SafeRoute Karachi — home">
-      <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-crimson shadow-crimson transition-transform duration-300 group-hover:-rotate-6">
+      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-gradient-to-br from-bright to-crimson shadow-crimson ring-1 ring-white/25 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105">
         <Icon name={faShieldHalved} className="text-lg text-white" />
         <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-onyx bg-bright pulse-dot" />
       </span>
       {!compact && (
         <span className="whitespace-nowrap leading-none">
-          <span className={`block font-display text-[17px] font-bold tracking-tight ${light ? 'text-white' : 'text-onyx'}`}>
+          <span className={`block font-display text-[19px] font-bold tracking-tight ${light ? 'text-white' : 'text-onyx'}`}>
             SafeRoute <span className="text-bright">Karachi</span>
           </span>
           <span className="mt-1 block font-heading text-[9px] font-bold uppercase tracking-[0.16em] text-muted">
@@ -452,11 +452,11 @@ export function EmptyState({ icon = faCircleInfo, title, body, action, className
   return (
     <div className={`relative flex flex-col items-center overflow-hidden rounded-3xl border border-dashed border-line bg-onyx/50 px-6 py-12 text-center ${className}`}>
       <div className="grid-pattern pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
-      <span className="relative mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-crimson/30 bg-crimson/10 text-xl text-bright">
+      <span className="relative mb-5 flex h-[72px] w-[72px] items-center justify-center rounded-[22px] border border-crimson/45 bg-gradient-to-br from-crimson/30 to-crimson/5 text-3xl text-bright shadow-crimson">
         <Icon name={icon} />
       </span>
-      <h4 className="relative font-display text-lg font-bold text-white">{title}</h4>
-      {body && <p className="relative mt-2 max-w-md text-sm leading-relaxed text-muted">{body}</p>}
+      <h4 className="relative font-display text-[22px] font-bold tracking-tight text-white">{title}</h4>
+      {body && <p className="relative mt-2.5 max-w-md text-[15px] leading-relaxed text-[#c9c9cf]">{body}</p>}
       {action && <div className="relative mt-5">{action}</div>}
     </div>
   );
