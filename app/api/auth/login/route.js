@@ -10,7 +10,7 @@ export async function POST(req) {
   const email = cleanString(body.email, 120).toLowerCase();
   const password = String(body.password || '');
   if (!isEmail(email) || !password) return fail('Enter your email and password.');
-  const state = await ensureStore();
+  const state = await ensureStore(['users']);
   const user = state.users.find((u) => u.email === email);
   if (!user || !bcrypt.compareSync(password, user.passwordHash)) {
     return fail('Invalid email or password. Please check and try again.', 401);

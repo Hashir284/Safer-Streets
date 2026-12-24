@@ -17,7 +17,7 @@ export async function POST(req) {
   if (body.password !== body.confirmPassword) return fail('Passwords do not match.');
   if (!body.terms) return fail('Please accept the Terms & Conditions to continue.');
 
-  const state = await ensureStore();
+  const state = await ensureStore(['users', 'tokens']);
   if (state.users.some((u) => u.email === email)) return fail('An account with this email already exists. Please sign in.', 409);
 
   // Public registration ALWAYS creates a Citizen account. Authority and
@@ -33,8 +33,16 @@ export async function POST(req) {
   state.citizenProfiles.push(profile);
   const verifyToken = randomToken();
   state.tokens.push({ _id: uid('tok'), userId: user._id, kind: 'verify-email', hash: hashToken(verifyToken), expiresAt: Date.now() + 864e5 });
-  await persist('users', user);
+  const saved = await persist('users', user);
+  if (!saved) {
+    // Unique-email race across instances: never fake a successful signup.
+    state.users = state.users.filter((u) => u._id !== user._id);
+    state.citizenProfiles = state.citizenProfiles.filter((c) => c.userId !== user._id);
+    state.tokens = state.tokens.filter((t) => t.userId !== user._id);
+    return fail('An account with this email already exists. Please sign in.', 409);
+  }
   await persist('citizenProfiles', profile);
+  await persist('tokens', state.tokens[state.tokens.length - 1]);
   await audit(state, user, 'auth.register', 'user', user._id, `Citizen registered: ${email}`);
 
   const emailConfigured = Boolean(process.env.EMAIL_PROVIDER);

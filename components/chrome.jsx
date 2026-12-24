@@ -23,6 +23,7 @@ export function Header() {
   const [results, setResults] = useState(null);
   const [user, setUser] = useState(null);
   const searchRef = useRef(null);
+  const headerRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -50,22 +51,60 @@ export function Header() {
     return () => clearTimeout(t);
   }, [query, searchOpen]);
 
-  const solid = scrolled || pathname !== '/';
+  /* Escape closes the search / mobile panels */
+  useEffect(() => {
+    if (!searchOpen && !menuOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') { setSearchOpen(false); setMenuOpen(false); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [searchOpen, menuOpen]);
+
+  /* one-time GSAP entrance: bar drops in, links stagger up */
+  useEffect(() => {
+    let ctx;
+    let cancelled = false;
+    (async () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const gsap = (await import('gsap')).default;
+      if (cancelled || !headerRef.current) return;
+      ctx = gsap.context(() => {
+        gsap.fromTo(headerRef.current,
+          { y: -84, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', delay: 0.15, clearProps: 'transform,opacity' });
+        gsap.fromTo('.chrome-nav-item',
+          { opacity: 0, y: -12 },
+          { opacity: 1, y: 0, duration: 0.6, stagger: 0.045, ease: 'power3.out', delay: 0.45, clearProps: 'transform,opacity' });
+      }, headerRef);
+    })();
+    return () => { cancelled = true; ctx?.revert(); };
+  }, []);
+
+  /* transparent only over the homepage hero, before scrolling */
+  const solid = scrolled || pathname !== '/' || searchOpen || menuOpen;
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-[100] transition-all duration-500 ${
-      solid ? 'border-b border-line bg-onyx/92 shadow-premium backdrop-blur-xl' : 'bg-transparent'}`}>
+    <header ref={headerRef} className={`fixed inset-x-0 top-0 z-[100] transition-all duration-500 ease-cinematic ${
+      solid
+        ? 'border-b border-line bg-onyx/[.92] shadow-premium backdrop-blur-xl'
+        : 'border-b border-transparent bg-gradient-to-b from-black/55 to-transparent'}`}>
+      {/* crimson hairline that appears once the bar turns solid */}
+      <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-crimson to-transparent transition-opacity duration-500 ${solid ? 'opacity-100' : 'opacity-0'}`} />
       <div className="mx-auto flex h-[76px] max-w-[1520px] items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Logo />
-        <nav className="ml-4 hidden items-center gap-4 whitespace-nowrap 2xl:gap-5 xl:flex" aria-label="Primary">
+        <nav className="ml-4 hidden items-center gap-4 whitespace-nowrap xl:flex 2xl:gap-5" aria-label="Primary">
           {NAV.map(([label, href]) => (
-            <Link key={href} href={href} className={`nav-link ${pathname === href ? 'active' : ''}`}>{label}</Link>
+            <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}
+              className={`chrome-nav-item nav-link ${pathname === href ? 'active' : ''}`}>{label}</Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <button type="button" aria-label="Search reports, areas and categories" onClick={() => setSearchOpen((v) => !v)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-charcoal/80 text-muted transition hover:border-crimson hover:text-white">
-            <Icon name="faMagnifyingGlass" />
+          <button type="button" aria-label="Search reports, areas and categories"
+            aria-expanded={searchOpen} aria-controls="site-search-panel"
+            onClick={() => { setSearchOpen((v) => !v); setMenuOpen(false); }}
+            className={`btn-icon ${searchOpen ? '!border-crimson !bg-crimson !text-white' : 'bg-charcoal/80'}`}>
+            <Icon name={searchOpen ? 'faXmark' : 'faMagnifyingGlass'} />
           </button>
           {user ? (
             <Link href={ROLE_HOME[user.role]} className="btn-secondary hidden whitespace-nowrap !px-5 !py-2.5 md:inline-flex">
@@ -79,19 +118,26 @@ export function Header() {
             <Icon name="faTriangleExclamation" /> Report a Hazard
           </Link>
           <button type="button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-charcoal/80 text-white xl:hidden">
+            aria-controls="mobile-menu-panel"
+            onClick={() => { setMenuOpen((v) => !v); setSearchOpen(false); }}
+            className="btn-icon bg-charcoal/80 !text-white xl:hidden">
             <Icon name={menuOpen ? 'faXmark' : 'faBars'} />
           </button>
         </div>
       </div>
 
       {searchOpen && (
-        <div className="border-t border-line bg-onyx/97 backdrop-blur-xl">
+        <div id="site-search-panel" className="panel-in border-t border-line bg-onyx/[.97] backdrop-blur-xl">
           <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6">
             <label className="label" htmlFor="site-search">Search SafeRoute Karachi</label>
-            <input id="site-search" ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder="Try “pothole”, “Clifton” or SRK-2026-1001…" className="input !py-3.5 !text-base" />
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">
+                <Icon name="faMagnifyingGlass" />
+              </span>
+              <input id="site-search" ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)}
+                placeholder="Try “pothole”, “Clifton” or SRK-2026-1001…" className="input !py-3.5 !pl-11 !text-base"
+                autoComplete="off" />
+            </div>
             {results && (
               <div className="mt-4 space-y-2">
                 {results.reports.length === 0 && results.areas.length === 0 && results.categories.length === 0 && (
@@ -99,7 +145,7 @@ export function Header() {
                 )}
                 {results.reports.map((r) => (
                   <button key={r._id} type="button" onClick={() => router.push(`/safety-reports?q=${r.reportId}`)}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-line bg-charcoal px-4 py-3 text-left transition hover:border-crimson">
+                    className="flex w-full items-center gap-3 rounded-2xl border border-line bg-charcoal px-4 py-3 text-left transition duration-300 hover:border-crimson hover:bg-deep">
                     <Icon name="faTriangleExclamation" className="text-bright" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-white">{r.title}</span>
@@ -110,12 +156,23 @@ export function Header() {
                 ))}
                 {results.areas.map((a) => (
                   <button key={a._id} type="button" onClick={() => router.push(`/safety-map?area=${encodeURIComponent(a.name)}`)}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-line bg-charcoal px-4 py-3 text-left transition hover:border-crimson">
+                    className="flex w-full items-center gap-3 rounded-2xl border border-line bg-charcoal px-4 py-3 text-left transition duration-300 hover:border-crimson hover:bg-deep">
                     <Icon name="faLocationDot" className="text-bright" />
                     <span className="text-sm font-semibold text-white">{a.name}</span>
                     <span className="text-xs text-muted">View on safety map</span>
                   </button>
                 ))}
+                {results.categories.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {results.categories.map((c) => (
+                      <button key={c.slug || c.name} type="button"
+                        onClick={() => router.push(`/safety-reports?category=${c.slug || ''}`)}
+                        className="chip">
+                        <Icon name="faLayerGroup" className="text-bright" /> {c.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -123,16 +180,19 @@ export function Header() {
       )}
 
       {menuOpen && (
-        <div className="border-t border-line bg-onyx/97 backdrop-blur-xl xl:hidden">
+        <div id="mobile-menu-panel" className="panel-in border-t border-line bg-onyx/[.97] backdrop-blur-xl xl:hidden">
           <nav className="mx-auto grid max-w-7xl gap-1 px-4 py-4 sm:grid-cols-2 sm:px-6" aria-label="Mobile">
-            {NAV.map(([label, href]) => (
-              <Link key={href} href={href}
-                className={`rounded-2xl px-4 py-3 font-heading text-sm font-bold transition ${pathname === href ? 'bg-crimson text-white' : 'text-soft hover:bg-deep'}`}>
+            {NAV.map(([label, href], i) => (
+              <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}
+                className={`flex items-center gap-3 rounded-2xl px-4 py-3 font-heading text-sm font-bold transition duration-300 ${pathname === href ? 'bg-crimson text-white shadow-crimson' : 'text-soft hover:bg-deep'}`}>
+                <span className={`font-display text-[11px] font-bold ${pathname === href ? 'text-white/70' : 'text-bright'}`}>
+                  {String(i + 1).padStart(2, '0')}
+                </span>
                 {label}
               </Link>
             ))}
             <Link href={user ? ROLE_HOME[user.role] : '/login'} className="btn-secondary mt-2">{user ? 'My Dashboard' : 'Login'}</Link>
-            <Link href={user?.role === 'citizen' ? '/citizen/report-hazard' : '/register'} className="btn-primary mt-2 sm:mt-2">
+            <Link href={user?.role === 'citizen' ? '/citizen/report-hazard' : '/register'} className="btn-primary mt-2">
               <Icon name="faTriangleExclamation" /> Report a Hazard
             </Link>
           </nav>
@@ -150,38 +210,46 @@ export function Footer() {
     ['Safety Resources', [['Road Hazards Guide', '/features'], ['Safe Route Assistance', '/safety-map'], ['Verified Resolution', '/how-it-works'], ['Privacy Policy', '/privacy'], ['Terms & Conditions', '/terms']]],
   ];
   return (
-    <footer className="relative overflow-hidden border-t border-line bg-[#0b0b0b]">
-      <div className="h-1 bg-crimson" />
-      <div className="grid-pattern pointer-events-none absolute inset-0 opacity-60" />
-      <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
+    <footer className="noise relative overflow-hidden border-t border-line bg-onyx">
+      {/* crimson divider */}
+      <div aria-hidden="true" className="h-[3px] bg-gradient-to-r from-transparent via-crimson to-transparent" />
+      <div aria-hidden="true" className="grid-pattern pointer-events-none absolute inset-0 opacity-50" />
+      <div aria-hidden="true" className="crimson-glow pointer-events-none absolute inset-0 opacity-60" />
+      <div className="relative mx-auto max-w-shell px-4 pt-16 sm:px-6 lg:px-10 lg:pt-20">
+        <div className="grid gap-12 lg:grid-cols-[1.5fr_repeat(3,1fr)] lg:gap-10">
           <div>
             <Logo />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted">
               SafeRoute Karachi helps citizens report road and street hazards, enables authorities to
               coordinate verified repairs, and shows dangerous locations on a live safety map.
             </p>
-            <p className="mt-4 font-display text-sm font-bold tracking-wide text-white">Report. Respond. Protect.</p>
-            <div className="mt-6 space-y-2.5 text-sm text-muted">
-              <a href="mailto:muhammadibsam63@gmail.com" className="flex items-center gap-3 transition hover:text-white">
-                <Icon name="faEnvelope" className="text-bright" /> muhammadibsam63@gmail.com
-              </a>
-              <a href="https://wa.me/923228742404" target="_blank" rel="noreferrer" className="flex items-center gap-3 transition hover:text-white">
-                <Icon name="faWhatsapp" className="text-bright" /> +92 322 8742404
-              </a>
-              <a href="https://instagram.com/muhammad_ibsam_09" target="_blank" rel="noreferrer" className="flex items-center gap-3 transition hover:text-white">
-                <Icon name="faInstagram" className="text-bright" /> @muhammad_ibsam_09
-              </a>
+            <p className="mt-5 font-display text-base font-bold tracking-tight text-white">
+              Report. <span className="text-bright">Respond.</span> Protect.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-2.5">
+              <Link href="/register" className="btn-primary btn-sm">
+                <Icon name="faTriangleExclamation" /> Report a Hazard
+              </Link>
+              <Link href="/safety-map" className="btn-outline btn-sm">
+                <Icon name="faMapLocationDot" className="text-bright" /> Safety Map
+              </Link>
             </div>
+            <p className="mt-7 flex max-w-sm items-start gap-2.5 text-xs leading-relaxed text-muted">
+              <Icon name="faShieldHalved" className="mt-0.5 shrink-0 text-bright" />
+              Hazard information is public so streets get safer. Personal information stays private —
+              public views never expose citizen contact details.
+            </p>
           </div>
           {cols.map(([title, links]) => (
             <nav key={title} aria-label={title}>
-              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-white">{title}</h3>
+              <h3 className="flex items-center gap-3 font-heading text-xs font-bold uppercase tracking-eyebrow text-white">
+                <span aria-hidden="true" className="h-px w-6 bg-crimson" />{title}
+              </h3>
               <ul className="mt-5 space-y-3">
                 {links.map(([label, href]) => (
                   <li key={label}>
-                    <Link href={href} className="group inline-flex items-center gap-2 text-sm text-muted transition hover:text-white">
-                      <span className="h-px w-3 bg-crimson transition-all group-hover:w-5" />{label}
+                    <Link href={href} className="footer-link">
+                      <span aria-hidden="true" className="footer-dash" />{label}
                     </Link>
                   </li>
                 ))}
@@ -189,12 +257,25 @@ export function Footer() {
             </nav>
           ))}
         </div>
+
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-line pt-8 text-center sm:flex-row sm:text-left">
           <p className="text-xs text-muted">© {year} SafeRoute Karachi. Safer Streets. Smarter Karachi.</p>
-          <p className="font-display text-xs font-bold uppercase tracking-[0.25em] text-muted">
-            Crafted by <span className="text-bright">MD. IBSAM</span>
-          </p>
+          <nav aria-label="Legal" className="flex items-center gap-5 text-xs font-semibold text-muted">
+            <Link href="/privacy" className="transition hover:text-white">Privacy Policy</Link>
+            <span aria-hidden="true" className="h-3 w-px bg-line" />
+            <Link href="/terms" className="transition hover:text-white">Terms &amp; Conditions</Link>
+            <span aria-hidden="true" className="h-3 w-px bg-line" />
+            <Link href="/contact" className="transition hover:text-white">Contact</Link>
+          </nav>
         </div>
+      </div>
+
+      {/* editorial wordmark */}
+      <div aria-hidden="true" className="mask-fade-b relative select-none overflow-hidden">
+        <p className="whitespace-nowrap text-center font-display text-[clamp(3.4rem,11.5vw,11rem)] font-bold leading-[0.92] tracking-mega">
+          <span className="text-outline">SAFEROUTE</span>{' '}
+          <span className="text-outline-crimson">KARACHI</span>
+        </p>
       </div>
     </footer>
   );
@@ -215,14 +296,18 @@ export function Preloader() {
   }, []);
   if (!visible) return null;
   return (
-    <div ref={ref} className="fixed inset-0 z-[300] flex flex-col items-center justify-center bg-onyx" aria-hidden="true">
-      <div className="flex h-20 w-20 items-center justify-center rounded-[26px] bg-crimson shadow-crimson">
-        <Icon name="faShieldHalved" className="text-3xl text-white" />
-      </div>
-      <p className="mt-6 font-display text-xl font-bold text-white">SafeRoute <span className="text-bright">Karachi</span></p>
-      <p className="mt-1 font-heading text-[11px] font-bold uppercase tracking-[0.3em] text-muted">Report · Respond · Protect</p>
-      <div className="mt-8 h-1 w-44 overflow-hidden rounded-full bg-deep">
-        <div className="h-full w-full origin-left animate-[preload_.9s_cubic-bezier(.22,1,.36,1)_forwards] bg-crimson" style={{ transform: 'scaleX(0)' }} />
+    <div ref={ref} className="fixed inset-0 z-[300] flex flex-col items-center justify-center overflow-hidden bg-onyx" aria-hidden="true">
+      <div className="grid-pattern absolute inset-0 opacity-60" />
+      <div className="crimson-glow absolute inset-0" />
+      <div className="relative flex flex-col items-center">
+        <div className="flex h-20 w-20 items-center justify-center rounded-[26px] bg-crimson shadow-crimson">
+          <Icon name="faShieldHalved" className="text-3xl text-white" />
+        </div>
+        <p className="mt-6 font-display text-xl font-bold text-white">SafeRoute <span className="text-bright">Karachi</span></p>
+        <p className="mt-1 font-heading text-[11px] font-bold uppercase tracking-[0.3em] text-muted">Report · Respond · Protect</p>
+        <div className="mt-8 h-1 w-44 overflow-hidden rounded-full bg-deep">
+          <div className="h-full w-full origin-left animate-[preload_.9s_cubic-bezier(.22,1,.36,1)_forwards] bg-gradient-to-r from-crimson to-bright" style={{ transform: 'scaleX(0)' }} />
+        </div>
       </div>
       <style>{`@keyframes preload { to { transform: scaleX(1); } }`}</style>
     </div>
@@ -243,8 +328,8 @@ export function PwaManager() {
   }, []);
   if (!installEvent || dismissed) return null;
   return (
-    <div className="fixed bottom-5 left-5 z-[140] flex max-w-sm items-center gap-4 rounded-3xl border border-line bg-charcoal/97 p-4 shadow-premium backdrop-blur">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-crimson text-white">
+    <div className="toast-in fixed bottom-5 left-5 z-[140] flex max-w-[calc(100vw-2.5rem)] items-center gap-4 rounded-3xl border border-line bg-charcoal/[.97] p-4 shadow-lift backdrop-blur sm:max-w-sm">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-crimson text-white shadow-crimson">
         <Icon name="faShieldHalved" />
       </span>
       <div className="min-w-0">

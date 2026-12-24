@@ -9,6 +9,12 @@ import { Icon, Modal, StatusBadge, apiFetch, useToast } from './ui';
 const SafetyMap = dynamic(() => import('./SafetyMap'), { ssr: false });
 
 const STEPS = ['Hazard', 'Location', 'Evidence', 'Review'];
+const STEP_META = [
+  { icon: 'faTriangleExclamation', title: 'What is the hazard?', body: 'Pick a category, name it clearly and describe who it endangers.' },
+  { icon: 'faMapLocationDot', title: 'Where exactly is it?', body: 'Pin the spot so the field team reaches the right place first time.' },
+  { icon: 'faCamera', title: 'Show the evidence', body: 'Clear photos help the authority verify and prioritise faster.' },
+  { icon: 'faListCheck', title: 'Review & submit', body: 'Check every detail — you get a unique report ID on submit.' },
+];
 
 export function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -46,8 +52,24 @@ export default function ReportForm({ initialPin = null }) {
     severity: 'Medium', observedAt: new Date().toISOString().slice(0, 10), videoUrl: '',
   });
   const [evidence, setEvidence] = useState([]);
+  const [dragging, setDragging] = useState(false);
+  const bodyRef = useRef(null);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const category = useMemo(() => CATEGORIES.find((c) => c.slug === form.category), [form.category]);
+
+  useEffect(() => {
+    if (!bodyRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let ctx; let cancelled = false;
+    (async () => {
+      const gsap = (await import('gsap')).default;
+      if (cancelled || !bodyRef.current) return;
+      ctx = gsap.context(() => {
+        gsap.fromTo(bodyRef.current, { opacity: 0, x: 24 },
+          { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out', clearProps: 'transform,opacity' });
+      }, bodyRef);
+    })();
+    return () => { cancelled = true; ctx?.revert(); };
+  }, [step]);
 
   useEffect(() => {
     if (!form.category) return;
@@ -133,8 +155,9 @@ export default function ReportForm({ initialPin = null }) {
 
   return (
     <div className="card overflow-hidden">
-      <div className="border-b border-line bg-deep/60 px-5 py-5 sm:px-7">
-        <div className="flex flex-wrap items-center gap-2" role="list" aria-label="Report steps">
+      <div className="relative overflow-hidden border-b border-line bg-deep/60 px-5 py-5 sm:px-7">
+        <div className="crimson-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-center gap-2" role="list" aria-label="Report steps">
           {STEPS.map((label, i) => (
             <div key={label} className="flex items-center gap-2" role="listitem">
               <button type="button" onClick={() => i < step && setStep(i)}
@@ -142,8 +165,8 @@ export default function ReportForm({ initialPin = null }) {
                   i === step ? 'border-crimson bg-crimson text-white'
                   : i < step ? 'border-white/30 bg-white/10 text-white'
                   : 'border-line bg-charcoal text-muted'}`}>
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/25 text-[11px]">
-                  {i < step ? '✓' : i + 1}
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/25 text-[10px]">
+                  {i < step ? <Icon name="faCheck" /> : i + 1}
                 </span>
                 {label}
               </button>
@@ -151,12 +174,25 @@ export default function ReportForm({ initialPin = null }) {
             </div>
           ))}
         </div>
-        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-onyx">
-          <div className="h-full rounded-full bg-crimson transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+        <div className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-onyx" role="progressbar"
+          aria-valuenow={step + 1} aria-valuemin="1" aria-valuemax={STEPS.length} aria-label="Report progress">
+          <div className="h-full rounded-full bg-gradient-to-r from-crimson to-bright transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+        </div>
+        <div className="relative mt-5 flex items-start gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-crimson text-white shadow-crimson">
+            <Icon name={STEP_META[step].icon} />
+          </span>
+          <div>
+            <h3 className="font-display text-lg font-bold leading-tight text-white">{STEP_META[step].title}</h3>
+            <p className="mt-0.5 text-sm text-muted">{STEP_META[step].body}</p>
+          </div>
+          <span className="ml-auto hidden shrink-0 font-display text-sm font-bold text-muted sm:block">
+            <span className="text-bright">{step + 1}</span> / {STEPS.length}
+          </span>
         </div>
       </div>
 
-      <div className="px-5 py-6 sm:px-7">
+      <div ref={bodyRef} className="px-5 py-6 sm:px-7">
         {step === 0 && (
           <div className="space-y-6">
             <div>
@@ -164,9 +200,14 @@ export default function ReportForm({ initialPin = null }) {
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                 {CATEGORIES.map((c) => (
                   <button key={c.slug} type="button" onClick={() => set('category', c.slug)} aria-pressed={form.category === c.slug}
-                    className={`rounded-2xl border p-3.5 text-left transition hover:-translate-y-0.5 ${
+                    className={`min-h-[76px] rounded-2xl border p-3.5 text-left transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson ${
                       form.category === c.slug ? 'border-crimson bg-crimson/15 shadow-crimson' : 'border-line bg-onyx hover:border-muted'}`}>
-                    <Icon name={c.icon} className={`text-lg ${form.category === c.slug ? 'text-bright' : 'text-muted'}`} />
+                    <span className="flex items-start justify-between">
+                      <Icon name={c.icon} className={`text-lg ${form.category === c.slug ? 'text-bright' : 'text-muted'}`} />
+                      {form.category === c.slug && (
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-crimson text-[9px] text-white"><Icon name="faCheck" /></span>
+                      )}
+                    </span>
                     <span className="mt-2 block font-heading text-xs font-bold leading-tight text-white">{c.name}</span>
                   </button>
                 ))}
@@ -177,6 +218,7 @@ export default function ReportForm({ initialPin = null }) {
               <label className="label" htmlFor="report-title">Hazard title *</label>
               <input id="report-title" className="input" value={form.title} onChange={(e) => set('title', e.target.value)}
                 placeholder="e.g. Deep pothole near Boat Basin turn" maxLength={140} />
+              <p className="mt-1.5 text-right text-xs text-muted">{form.title.length}/140</p>
             </div>
             <div>
               <label className="label" htmlFor="report-desc">Description *</label>
@@ -187,10 +229,19 @@ export default function ReportForm({ initialPin = null }) {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label" htmlFor="report-severity">Severity suggestion</label>
-                <select id="report-severity" className="input" value={form.severity} onChange={(e) => set('severity', e.target.value)}>
-                  {SEVERITIES.map((s) => <option key={s}>{s}</option>)}
-                </select>
+                <span className="label" id="report-severity-label">Severity suggestion</span>
+                <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-line bg-onyx p-1.5" role="group" aria-labelledby="report-severity-label">
+                  {SEVERITIES.map((sev) => (
+                    <button key={sev} type="button" aria-pressed={form.severity === sev} onClick={() => set('severity', sev)}
+                      className={`min-h-11 rounded-xl px-1 font-heading text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson ${
+                        form.severity === sev
+                          ? sev === 'Critical' ? 'bg-crimson text-white shadow-crimson' : sev === 'High' ? 'bg-amberwarn text-onyx' : 'bg-white text-onyx'
+                          : 'text-muted hover:bg-deep hover:text-white'}`}>
+                      {sev}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-muted">Your suggestion — the authority sets final priority.</p>
               </div>
               <div>
                 <label className="label" htmlFor="report-date">Observation date</label>
@@ -289,13 +340,17 @@ export default function ReportForm({ initialPin = null }) {
         {step === 2 && (
           <div className="space-y-5">
             <button type="button" onClick={() => fileRef.current?.click()}
-              className="flex w-full flex-col items-center rounded-3xl border-2 border-dashed border-line bg-onyx px-6 py-12 text-center transition hover:border-crimson">
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); onFiles(e.dataTransfer.files); }}
+              aria-label="Add photo evidence — click to browse or drop files here"
+              className={`flex w-full flex-col items-center rounded-3xl border-2 border-dashed px-6 py-12 text-center transition ${dragging ? 'border-crimson bg-crimson/10' : 'border-line bg-onyx hover:border-crimson'}`}>
               <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-crimson/12 text-2xl text-bright">
                 <Icon name="faCamera" />
               </span>
               <span className="mt-4 font-display text-lg font-bold text-white">Add photo evidence</span>
               <span className="mt-1.5 max-w-md text-sm text-muted">
-                Clear photos help authorities verify faster. JPG/PNG/WebP or MP4/WebM, up to 4 MB each, max 6 files.
+                Clear photos help authorities verify faster. Drag &amp; drop or tap to browse — JPG/PNG/WebP or MP4/WebM, up to 4 MB each, max 6 files ({evidence.length}/6 attached).
               </span>
               <span className="btn-primary mt-5 !py-2.5">{busy ? <><span className="spinner" /> Uploading…</> : 'Choose files'}</span>
             </button>
@@ -336,18 +391,32 @@ export default function ReportForm({ initialPin = null }) {
             <h3 className="font-display text-xl font-bold text-white">Review before submitting</h3>
             <dl className="grid gap-3 sm:grid-cols-2">
               {[
-                ['Title', form.title], ['Category', category?.name || '—'],
-                ['Area', form.area], ['Street', form.street || '—'],
-                ['Landmark', form.landmark || '—'], ['Pinned location', `${form.lat}, ${form.lng}`],
-                ['Severity suggestion', form.severity], ['Observed', form.observedAt],
-                ['Evidence files', String(evidence.length)],
-              ].map(([k, v]) => (
-                <div key={k} className="rounded-2xl border border-line bg-onyx px-4 py-3.5">
-                  <dt className="font-heading text-[11px] font-bold uppercase tracking-wider text-muted">{k}</dt>
-                  <dd className="mt-1 text-sm font-semibold text-white">{v}</dd>
+                ['Title', form.title, 0], ['Category', category?.name || '—', 0],
+                ['Area', form.area, 1], ['Street', form.street || '—', 1],
+                ['Landmark', form.landmark || '—', 1], ['Pinned location', `${form.lat}, ${form.lng}`, 1],
+                ['Severity suggestion', form.severity, 0], ['Observed', form.observedAt, 0],
+                ['Evidence files', String(evidence.length), 2],
+              ].map(([k, v, editStep]) => (
+                <div key={k} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-onyx px-4 py-3.5">
+                  <div className="min-w-0">
+                    <dt className="font-heading text-[11px] font-bold uppercase tracking-wider text-muted">{k}</dt>
+                    <dd className="mt-1 truncate text-sm font-semibold text-white">{v}</dd>
+                  </div>
+                  <button type="button" onClick={() => setStep(editStep)} aria-label={`Edit ${k}`}
+                    className="shrink-0 rounded-full border border-line px-3 py-1 font-heading text-[10px] font-bold text-muted transition hover:border-crimson hover:text-white">
+                    Edit
+                  </button>
                 </div>
               ))}
             </dl>
+            {evidence.length > 0 && (
+              <div className="flex gap-2.5 overflow-x-auto pb-1" aria-label="Attached evidence preview">
+                {evidence.map((e, i) => (e.kind === 'video'
+                  ? <video key={i} src={e.url} className="h-16 w-20 shrink-0 rounded-2xl border border-line object-cover" muted />
+                  // eslint-disable-next-line @next/next/no-img-element
+                  : <img key={i} src={e.url} alt={e.name} className="h-16 w-20 shrink-0 rounded-2xl border border-line object-cover" />))}
+              </div>
+            )}
             <div className="rounded-2xl border border-line bg-onyx px-4 py-3.5">
               <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-muted">Description</p>
               <p className="mt-1.5 text-sm leading-relaxed text-soft">{form.description}</p>
@@ -365,7 +434,7 @@ export default function ReportForm({ initialPin = null }) {
           </div>
         )}
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
+        <div className="sticky bottom-0 -mx-5 mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-charcoal/95 px-5 py-4 backdrop-blur sm:-mx-7 sm:px-7">
           <button type="button" className="btn-ghost" disabled={step === 0 || busy} onClick={() => setStep((s) => Math.max(0, s - 1))}>
             ← Previous
           </button>

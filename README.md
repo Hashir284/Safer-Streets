@@ -115,4 +115,4 @@ and audit logs, and notified in-app.
 - Route assistance never guarantees a route is safe.
 - Service worker never caches auth, dashboards or API responses.
 
-Crafted by **MD. IBSAM** · WhatsApp +92 322 8742404 · Instagram @muhammad_ibsam_09
+SafeRoute Karachi — Report. Respond. Protect.

@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AREAS, CATEGORIES, ROLE_LABELS, categoryName } from '@/lib/constants';
 import {
   Icon, Logo, Modal, EmptyState, SkeletonCards, StatusBadge, PriorityBadge,
+  Breadcrumb, Tabs, Pagination, Badge,
   apiFetch, useToast, timeAgo, formatDate,
 } from './ui';
 import { ReportsTable, ReportDetail } from './Reports';
@@ -81,17 +82,46 @@ const TITLES = {
   'audit-logs': ['Audit Logs', 'Security and administration audit trail.'],
 };
 
-function Kpi({ icon, label, value, hint, accent = false }) {
+const ROLE_META = {
+  citizen: { tagline: 'Your neighbourhood safety hub', icon: 'faHouse' },
+  authority: { tagline: 'Municipal operations centre', icon: 'faBuildingShield' },
+  'field-team': { tagline: 'On-the-ground response unit', icon: 'faHelmetSafety' },
+  admin: { tagline: 'Platform governance console', icon: 'faGaugeHigh' },
+};
+const NAV_GROUP = {
+  dashboard: 'Overview', 'report-hazard': 'Overview',
+  'my-reports': 'My Safety', 'nearby-hazards': 'My Safety', 'safety-map': 'My Safety', 'saved-locations': 'My Safety',
+  reports: 'Operations', assignments: 'Operations', teams: 'Operations', 'field-teams': 'Operations',
+  'priority-queue': 'Operations', verification: 'Operations', today: 'Operations', task: 'Operations', completed: 'Operations',
+  users: 'People', citizens: 'People', authorities: 'People',
+  areas: 'Insights', categories: 'Insights', analytics: 'Insights',
+  notifications: 'Account', profile: 'Account', help: 'Account',
+  'activity-logs': 'System', 'audit-logs': 'System', integrations: 'System',
+  'ai-settings': 'System', 'system-settings': 'System',
+};
+
+function Kpi({ icon, label, value, hint, accent = false, index = 0 }) {
+  const tones = [
+    'bg-crimson text-white shadow-crimson',
+    'bg-crimson/12 text-bright',
+    'bg-white/10 text-white',
+    'bg-deep text-bright border border-line',
+  ];
   return (
-    <div className={`card group p-5 transition hover:-translate-y-1 hover:border-crimson/60 ${accent ? '!border-crimson/50 bg-crimson/5' : ''}`}>
-      <div className="flex items-center justify-between">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-crimson/12 text-bright transition group-hover:scale-110">
+    <div className={`card group relative h-full overflow-hidden p-5 transition duration-300 hover:-translate-y-1 hover:border-crimson/60 ${accent ? '!border-crimson/55' : ''}`}>
+      {accent && <div className="crimson-glow pointer-events-none absolute inset-0" aria-hidden="true" />}
+      <span aria-hidden="true" className="absolute right-4 top-3 font-display text-[11px] font-bold tracking-widest text-muted/50">
+        {String(index + 1).padStart(2, '0')}
+      </span>
+      <div className="relative flex items-center justify-between">
+        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl transition group-hover:scale-110 group-hover:-rotate-6 ${tones[index % tones.length]}`}>
           <Icon name={icon} />
         </span>
-        <span className="font-display text-3xl font-bold text-white">{value}</span>
+        <span className={`font-display font-bold text-white ${accent ? 'text-4xl' : 'text-3xl'}`}>{value}</span>
       </div>
-      <p className="mt-3 font-heading text-xs font-bold uppercase tracking-wider text-muted">{label}</p>
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+      <p className="relative mt-3.5 font-heading text-xs font-bold uppercase tracking-wider text-muted">{label}</p>
+      {hint && <p className="relative mt-1 truncate text-xs text-muted" title={hint}>{hint}</p>}
+      <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-gradient-to-r from-crimson to-bright transition-transform duration-500 ${accent ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
     </div>
   );
 }
@@ -112,6 +142,9 @@ export default function Dashboard({ role, section }) {
   const [collapsed, setCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const mainRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -143,17 +176,31 @@ export default function Dashboard({ role, section }) {
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    if (!mainRef.current || loading) return;
-    let ctx;
+    if (!mainRef.current || loading) return undefined;
+    let ctx; let cancelled = false;
     (async () => {
       const gsap = (await import('gsap')).default;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (cancelled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       ctx = gsap.context(() => {
-        gsap.fromTo('.dash-in', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.65, stagger: 0.07, ease: 'power3.out', clearProps: 'transform' });
+        gsap.fromTo('.dash-in', { opacity: 0, y: 24 },
+          { opacity: 1, y: 0, duration: 0.65, stagger: 0.06, ease: 'power3.out', clearProps: 'transform,opacity' });
       }, mainRef);
     })();
-    return () => ctx?.revert();
+    return () => { cancelled = true; ctx?.revert(); };
   }, [loading, section]);
+
+  useEffect(() => {
+    setSidebarOpen(false); setNotifOpen(false); setProfileOpen(false); setSearchOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setSidebarOpen(false); setNotifOpen(false); setProfileOpen(false); setSearchOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   const unread = notifications.filter((n) => !n.read).length;
   const [title, subtitle] = TITLES[section] || ['Dashboard', ''];
@@ -177,61 +224,126 @@ export default function Dashboard({ role, section }) {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen bg-onyx">
-        <div className="hidden w-72 border-r border-line bg-charcoal p-6 lg:block"><div className="skeleton h-11 rounded-2xl" /><div className="skeleton mt-8 h-96 rounded-3xl" /></div>
-        <div className="flex-1 p-6"><div className="skeleton h-14 rounded-3xl" /><div className="mt-6"><SkeletonCards /></div></div>
+      <div className="flex min-h-screen bg-onyx" role="status" aria-label={`Loading ${ROLE_LABELS[role]} portal`}>
+        <div className="hidden w-72 shrink-0 border-r border-line bg-charcoal p-6 lg:block" aria-hidden="true">
+          <div className="skeleton h-11 rounded-2xl" />
+          <div className="skeleton mt-6 h-20 rounded-3xl" />
+          <div className="mt-6 space-y-2.5">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton h-11 rounded-2xl" />)}</div>
+        </div>
+        <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" aria-hidden="true">
+          <div className="skeleton h-14 rounded-3xl" />
+          <div className="skeleton mt-6 h-9 w-64 max-w-full rounded-2xl" />
+          <div className="skeleton mt-3 h-4 w-96 max-w-full rounded-full" />
+          <div className="mt-6"><SkeletonCards /></div>
+          <div className="skeleton mt-5 h-72 rounded-3xl" />
+        </div>
+        <span className="sr-only">Loading your portal…</span>
       </div>
     );
   }
 
   const nav = NAV[role];
+  const navBadge = (slug) => {
+    if (slug === 'notifications') return unread;
+    if (slug === 'priority-queue') return allReports.filter((r) => r.priority === 'Critical' && !['Resolved', 'Rejected', 'Duplicate'].includes(r.status)).length;
+    if (slug === 'verification') return allReports.filter((r) => ['Awaiting Verification', 'Work Completed'].includes(r.status)).length;
+    if (slug === 'today') return reports.filter((r) => ['Assigned', 'In Progress', 'Reopened'].includes(r.status)).length;
+    return 0;
+  };
+  const searchResults = search.trim() ? [
+    ...nav.filter(([, label]) => label.toLowerCase().includes(search.trim().toLowerCase()))
+      .map(([slug, label, icon]) => ({ key: `nav-${slug}`, icon, title: label, sub: `${ROLE_LABELS[role]} portal`, href: `${BASE[role]}/${slug}` })),
+    ...allReports.filter((r) => `${r.title} ${r.reportId} ${r.area}`.toLowerCase().includes(search.trim().toLowerCase()))
+      .slice(0, 5)
+      .map((r) => ({
+        key: `rep-${r._id}`, icon: 'faTriangleExclamation', title: r.title,
+        sub: `${r.reportId} · ${r.area} · ${r.status}`,
+        href: `${BASE[role]}/${role === 'citizen' ? 'my-reports' : role === 'field-team' ? 'assignments' : 'reports'}`,
+      })),
+  ] : [];
+
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-5 pb-5 pt-6">
+      <div className="flex items-center justify-between px-5 pb-4 pt-6">
         <Logo compact={collapsed} />
-        <button type="button" aria-label="Close sidebar" className="text-muted hover:text-white lg:hidden" onClick={() => setSidebarOpen(false)}>
+        <button type="button" aria-label="Close sidebar"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-crimson hover:text-white lg:hidden"
+          onClick={() => setSidebarOpen(false)}>
           <Icon name="faXmark" />
         </button>
       </div>
-      {!collapsed && (
-        <div className="mx-5 mb-5 rounded-2xl border border-crimson/35 bg-crimson/8 px-4 py-3">
-          <p className="font-heading text-[10px] font-bold uppercase tracking-[0.2em] text-bright">{ROLE_LABELS[role]} Portal</p>
-          <p className="mt-1 truncate text-sm font-semibold text-white">{user.name}</p>
-          <p className="truncate text-xs text-muted">{user.email}</p>
+      {!collapsed ? (
+        <div className="relative mx-4 mb-4 overflow-hidden rounded-3xl border border-crimson/35 bg-crimson/8 px-4 py-3.5">
+          <div className="crimson-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="relative flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-crimson font-display text-base font-bold text-white shadow-crimson">
+              {user.name.charAt(0)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-white">{user.name}</p>
+              <p className="truncate text-xs text-muted">{user.email}</p>
+            </div>
+          </div>
+          <p className="relative mt-3 flex items-center gap-2 font-heading text-[10px] font-bold uppercase tracking-[0.18em] text-bright">
+            <Icon name={ROLE_META[role].icon} /> {ROLE_LABELS[role]} Portal
+          </p>
+          <p className="relative mt-0.5 text-[11px] text-muted">{ROLE_META[role].tagline}</p>
+        </div>
+      ) : (
+        <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-crimson font-display text-base font-bold text-white shadow-crimson"
+          title={`${user.name} — ${ROLE_LABELS[role]}`}>
+          {user.name.charAt(0)}
         </div>
       )}
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4" aria-label={`${ROLE_LABELS[role]} navigation`}>
-        {nav.map(([slug, label, icon]) => {
+        {nav.map(([slug, label, icon], i) => {
           const active = section === slug;
+          const group = NAV_GROUP[slug] || 'Menu';
+          const showGroup = !collapsed && (i === 0 || (NAV_GROUP[nav[i - 1][0]] || 'Menu') !== group);
+          const count = navBadge(slug);
           return (
-            <Link key={slug} href={`${BASE[role]}/${slug}`} onClick={() => setSidebarOpen(false)}
-              className={`group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold transition ${
-                active ? 'bg-crimson text-white shadow-crimson' : 'text-muted hover:bg-deep hover:text-white'}`}
-              aria-current={active ? 'page' : undefined}>
-              <Icon name={icon} className={`w-4 shrink-0 ${active ? 'text-white' : 'text-bright/80 group-hover:text-bright'}`} />
-              {!collapsed && <span className="flex-1">{label}</span>}
-              {!collapsed && slug === 'notifications' && unread > 0 && (
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${active ? 'bg-white text-crimson' : 'bg-crimson text-white'}`}>{unread}</span>
+            <div key={slug}>
+              {showGroup && (
+                <p className="px-3.5 pb-1.5 pt-4 font-heading text-[10px] font-bold uppercase tracking-[0.22em] text-muted/80">
+                  {group}
+                </p>
               )}
-            </Link>
+              <Link href={`${BASE[role]}/${slug}`} onClick={() => setSidebarOpen(false)}
+                title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined}
+                className={`group relative flex min-h-11 items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson ${
+                  active ? 'bg-crimson text-white shadow-crimson' : 'text-muted hover:bg-deep hover:text-white'} ${collapsed ? 'justify-center !px-0' : ''}`}
+                aria-current={active ? 'page' : undefined}>
+                {active && <span aria-hidden="true" className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-bright" />}
+                <Icon name={icon} className={`w-4 shrink-0 transition group-hover:scale-110 ${active ? 'text-white' : 'text-bright/80 group-hover:text-bright'}`} />
+                {!collapsed && <span className="flex-1 truncate">{label}</span>}
+                {!collapsed && count > 0 && (
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${active ? 'bg-white text-crimson' : 'bg-crimson text-white'}`}>{count}</span>
+                )}
+                {collapsed && count > 0 && (
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-bright" aria-hidden="true" />
+                )}
+              </Link>
+            </div>
           );
         })}
       </nav>
       <div className="space-y-1 border-t border-line p-3">
-        <Link href="/" className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-deep hover:text-white">
-          <Icon name="faHouse" className="w-4 text-bright/80" />{!collapsed && 'Public Website'}
+        <Link href="/" title={collapsed ? 'Public Website' : undefined}
+          className={`flex min-h-11 items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-deep hover:text-white ${collapsed ? 'justify-center !px-0' : ''}`}>
+          <Icon name="faHouse" className="w-4 shrink-0 text-bright/80" />{!collapsed && 'Public Website'}
         </Link>
-        <button type="button" onClick={logout} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-crimson/15 hover:text-bright">
-          <Icon name="faRightFromBracket" className="w-4" />{!collapsed && 'Sign Out'}
+        <button type="button" onClick={logout} title={collapsed ? 'Sign Out' : undefined}
+          className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-crimson/15 hover:text-bright ${collapsed ? 'justify-center !px-0' : ''}`}>
+          <Icon name="faRightFromBracket" className="w-4 shrink-0" />{!collapsed && 'Sign Out'}
         </button>
-        <button type="button" onClick={() => setCollapsed((v) => !v)} aria-label="Collapse sidebar"
-          className="hidden w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-deep hover:text-white lg:flex">
-          <Icon name="faBars" className="w-4" />{!collapsed && 'Collapse'}
+        <button type="button" onClick={() => setCollapsed((v) => !v)}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
+          className={`hidden min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 font-heading text-[13px] font-bold text-muted transition hover:bg-deep hover:text-white lg:flex ${collapsed ? 'justify-center !px-0' : ''}`}>
+          <Icon name={collapsed ? 'faChevronRight' : 'faChevronLeft'} className="w-4 shrink-0" />{!collapsed && 'Collapse'}
         </button>
       </div>
     </div>
   );
-
   return (
     <div className="min-h-screen bg-onyx">
       <aside className={`fixed inset-y-0 left-0 z-[90] hidden border-r border-line bg-charcoal transition-all duration-300 lg:block ${collapsed ? 'w-[76px]' : 'w-72'}`}>
@@ -239,7 +351,7 @@ export default function Dashboard({ role, section }) {
       </aside>
       {sidebarOpen && (
         <div className="fixed inset-0 z-[95] lg:hidden">
-          <button type="button" aria-label="Close menu overlay" className="absolute inset-0 bg-black/70" onClick={() => setSidebarOpen(false)} />
+          <button type="button" aria-label="Close menu overlay" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
           <aside className="modal-in absolute inset-y-0 left-0 w-[84vw] max-w-xs border-r border-line bg-charcoal">{sidebar}</aside>
         </div>
       )}
@@ -257,6 +369,35 @@ export default function Dashboard({ role, section }) {
               </p>
               <h1 className="truncate font-display text-lg font-bold text-white sm:text-xl">{title}</h1>
             </div>
+            <div className="relative ml-2 hidden min-w-0 flex-1 max-w-md md:block">
+              <Icon name="faMagnifyingGlass" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+              <input type="search" value={search} aria-label="Search portal sections and reports"
+                placeholder="Search sections, reports, areas…"
+                className="input !rounded-full !py-2.5 !pl-11 !text-sm"
+                onFocus={() => setSearchOpen(true)}
+                onBlur={() => setTimeout(() => setSearchOpen(false), 180)}
+                onChange={(e) => { setSearch(e.target.value); setSearchOpen(true); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && searchResults[0]) { router.push(searchResults[0].href); setSearch(''); setSearchOpen(false); }
+                }} />
+              {searchOpen && search.trim() && (
+                <div className="modal-in absolute inset-x-0 top-[calc(100%+10px)] z-[110] overflow-hidden rounded-3xl border border-line bg-charcoal p-2 shadow-premium">
+                  {searchResults.length === 0 ? (
+                    <p className="px-4 py-5 text-center text-sm text-muted">No sections or reports match “{search.trim()}”.</p>
+                  ) : searchResults.map((r) => (
+                    <Link key={r.key} href={r.href} onClick={() => { setSearch(''); setSearchOpen(false); }}
+                      className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 transition hover:bg-deep">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-crimson/12 text-bright"><Icon name={r.icon} /></span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-white">{r.title}</span>
+                        <span className="block truncate text-xs text-muted">{r.sub}</span>
+                      </span>
+                      <Icon name="faArrowRight" className="ml-auto shrink-0 text-[10px] text-muted" />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="ml-auto flex items-center gap-2.5">
               {role === 'citizen' && (
                 <Link href="/citizen/report-hazard" className="btn-primary hidden !px-5 !py-2.5 md:inline-flex">
@@ -270,24 +411,49 @@ export default function Dashboard({ role, section }) {
                   {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-crimson px-1 text-[10px] font-bold text-white">{unread}</span>}
                 </button>
                 {notifOpen && (
-                  <div className="modal-in absolute right-0 top-14 w-[min(88vw,360px)] rounded-3xl border border-line bg-charcoal p-4 shadow-premium">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-display font-bold text-white">Notifications</h3>
-                      <button type="button" onClick={markAllRead} className="text-xs font-bold text-bright hover:text-white">Mark all read</button>
+                  <div className="modal-in absolute right-0 top-14 w-[min(90vw,380px)] overflow-hidden rounded-3xl border border-line bg-charcoal shadow-premium">
+                    <span aria-hidden="true" className="block h-1 bg-gradient-to-r from-crimson to-bright" />
+                    <div className="p-4 pb-0">
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="font-display font-bold text-white">
+                          Notifications {unread > 0 && <Badge tone="crimson" className="ml-1.5">{unread} new</Badge>}
+                        </h3>
+                        <button type="button" onClick={markAllRead} disabled={unread === 0}
+                          className="text-xs font-bold text-bright transition hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
+                          Mark all read
+                        </button>
+                      </div>
+                      <div className="mt-3 flex gap-1.5" role="tablist" aria-label="Notification filter">
+                        {[['all', 'All'], ['unread', `Unread${unread ? ` (${unread})` : ''}`]].map(([id, label]) => (
+                          <button key={id} type="button" role="tab" aria-selected={notifFilter === id}
+                            onClick={() => setNotifFilter(id)}
+                            className={`min-h-9 rounded-full px-4 py-1.5 font-heading text-xs font-bold transition ${notifFilter === id ? 'bg-crimson text-white' : 'bg-deep text-muted hover:text-white'}`}>
+                            {label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto">
-                      {notifications.slice(0, 8).map((n) => (
+                    <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto px-4">
+                      {notifications.filter((n) => notifFilter === 'all' || !n.read).slice(0, 8).map((n) => (
                         <li key={n._id} className={`rounded-2xl border px-3.5 py-3 ${n.read ? 'border-line bg-onyx' : 'border-crimson/45 bg-crimson/8'}`}>
                           <p className="text-sm font-semibold text-white">{n.title}</p>
                           <p className="mt-0.5 text-xs leading-relaxed text-muted">{n.body}</p>
                           <p className="mt-1 text-[11px] text-muted">{timeAgo(n.createdAt)}</p>
                         </li>
                       ))}
-                      {notifications.length === 0 && <li className="py-6 text-center text-sm text-muted">No notifications yet.</li>}
+                      {notifications.filter((n) => notifFilter === 'all' || !n.read).length === 0 && (
+                        <li className="py-8 text-center">
+                          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-crimson/10 text-bright"><Icon name="faBell" /></span>
+                          <p className="mt-3 text-sm font-semibold text-white">{notifFilter === 'unread' ? 'All caught up' : 'No notifications yet'}</p>
+                          <p className="mt-0.5 text-xs text-muted">Report and assignment updates land here.</p>
+                        </li>
+                      )}
                     </ul>
-                    <Link href={`${BASE[role]}/notifications`} onClick={() => setNotifOpen(false)} className="btn-secondary mt-3 w-full !py-2.5 !text-xs">
-                      View all notifications
-                    </Link>
+                    <div className="p-4 pt-3">
+                      <Link href={`${BASE[role]}/notifications`} onClick={() => setNotifOpen(false)} className="btn-secondary w-full !py-2.5 !text-xs">
+                        View all notifications
+                      </Link>
+                    </div>
                   </div>
                 )}
               </div>
@@ -301,18 +467,39 @@ export default function Dashboard({ role, section }) {
                   <Icon name="faChevronDown" className="text-[10px] text-muted" />
                 </button>
                 {profileOpen && (
-                  <div className="modal-in absolute right-0 top-14 w-60 rounded-3xl border border-line bg-charcoal p-3 shadow-premium">
-                    <div className="px-3 py-2">
-                      <p className="truncate font-semibold text-white">{user.name}</p>
-                      <p className="truncate text-xs text-muted">{user.email}</p>
-                      <p className="mt-1 font-heading text-[11px] font-bold uppercase tracking-wider text-bright">{ROLE_LABELS[user.role]}</p>
+                  <div className="modal-in absolute right-0 top-14 w-64 overflow-hidden rounded-3xl border border-line bg-charcoal shadow-premium">
+                    <div className="relative border-b border-line bg-onyx/70 px-4 py-4">
+                      <div className="crimson-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+                      <div className="relative flex items-center gap-3">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-crimson font-display font-bold text-white shadow-crimson">
+                          {user.name.charAt(0)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-white">{user.name}</p>
+                          <p className="truncate text-xs text-muted">{user.email}</p>
+                        </div>
+                      </div>
+                      <p className="relative mt-3"><Badge tone="crimson">{ROLE_LABELS[user.role]}</Badge></p>
                     </div>
-                    <Link href={role === 'admin' ? '/admin/users' : `${BASE[role]}/profile`} onClick={() => setProfileOpen(false)}
-                      className="block rounded-2xl px-3 py-2.5 text-sm font-semibold text-soft transition hover:bg-deep">My Profile</Link>
-                    <Link href="/" className="block rounded-2xl px-3 py-2.5 text-sm font-semibold text-soft transition hover:bg-deep">Public Website</Link>
-                    <button type="button" onClick={logout} className="block w-full rounded-2xl px-3 py-2.5 text-left text-sm font-semibold text-bright transition hover:bg-crimson/15">
-                      Sign Out
-                    </button>
+                    <div className="p-2">
+                      <Link href={role === 'admin' ? '/admin/users' : `${BASE[role]}/profile`} onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-soft transition hover:bg-deep">
+                        <Icon name="faUser" className="w-4 text-bright/80" /> My Profile
+                      </Link>
+                      <Link href={`${BASE[role]}/notifications`} onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-soft transition hover:bg-deep">
+                        <Icon name="faBell" className="w-4 text-bright/80" /> Notifications
+                        {unread > 0 && <span className="ml-auto rounded-full bg-crimson px-2 py-0.5 text-[11px] font-bold text-white">{unread}</span>}
+                      </Link>
+                      <Link href="/" className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-soft transition hover:bg-deep">
+                        <Icon name="faHouse" className="w-4 text-bright/80" /> Public Website
+                      </Link>
+                      <div className="my-1.5 border-t border-line" />
+                      <button type="button" onClick={logout}
+                        className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-semibold text-bright transition hover:bg-crimson/15">
+                        <Icon name="faRightFromBracket" className="w-4" /> Sign Out
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -320,14 +507,33 @@ export default function Dashboard({ role, section }) {
           </div>
         </header>
 
-        <main ref={mainRef} className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="dash-in mb-6">
-            <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">{title}</h2>
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{subtitle}</p>
-            {dataMode === 'memory-demo' && (
-              <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-full border border-amberwarn/45 bg-amberwarn/10 px-3.5 py-1.5 text-xs font-semibold text-amberwarn">
-                <Icon name="faDatabase" /> Demo data mode — seeded records, resets on restart. Set MONGODB_URI for Atlas persistence.
-              </p>
+        <main ref={mainRef} className={`mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${role === 'field-team' ? 'pb-28 lg:pb-8' : ''}`}>
+          <div className="dash-in mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <Breadcrumb items={[
+                { label: ROLE_LABELS[role], href: `${BASE[role]}/dashboard` },
+                ...(section === 'dashboard' ? [] : [{ label: NAV_GROUP[section] || 'Portal' }]),
+                { label: title },
+              ]} />
+              <h2 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white sm:text-[34px] sm:leading-tight">{title}</h2>
+              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{subtitle}</p>
+              {dataMode === 'memory-demo' && (
+                <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-full border border-amberwarn/45 bg-amberwarn/10 px-3.5 py-1.5 text-xs font-semibold text-amberwarn">
+                  <Icon name="faDatabase" /> Demo data mode — seeded records, resets on restart. Set MONGODB_URI for Atlas persistence.
+                </p>
+              )}
+            </div>
+            {section !== 'dashboard' && role === 'citizen' && section !== 'report-hazard' && (
+              <Link href="/citizen/report-hazard" className="btn-primary shrink-0"><Icon name="faTriangleExclamation" /> Report a Hazard</Link>
+            )}
+            {section !== 'dashboard' && role === 'authority' && section !== 'priority-queue' && (
+              <Link href="/authority/priority-queue" className="btn-primary shrink-0"><Icon name="faFlag" /> Priority Queue</Link>
+            )}
+            {section !== 'dashboard' && role === 'field-team' && section !== 'today' && (
+              <Link href="/field-team/today" className="btn-primary shrink-0"><Icon name="faCalendarDays" /> Today&apos;s Tasks</Link>
+            )}
+            {section !== 'dashboard' && role === 'admin' && section !== 'analytics' && (
+              <Link href="/admin/analytics" className="btn-secondary shrink-0"><Icon name="faChartLine" className="text-bright" /> Analytics</Link>
             )}
           </div>
           <SectionView
@@ -336,6 +542,24 @@ export default function Dashboard({ role, section }) {
           />
         </main>
       </div>
+      {role === 'field-team' && (
+        <nav aria-label="Field team quick navigation"
+          className="no-print fixed inset-x-3 bottom-3 z-[85] grid grid-cols-5 rounded-[26px] border border-line bg-charcoal/96 p-1.5 shadow-premium backdrop-blur lg:hidden">
+          {nav.slice(0, 5).map(([slug, label, icon]) => {
+            const active = section === slug;
+            return (
+              <Link key={slug} href={`${BASE[role]}/${slug}`} aria-current={active ? 'page' : undefined}
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-[20px] px-1 font-heading text-[10px] font-bold transition ${active ? 'bg-crimson text-white shadow-crimson' : 'text-muted hover:text-white'}`}>
+                <Icon name={icon} className="text-base" />
+                <span className="max-w-full truncate">{label.replace("'s Tasks", '').replace('Current ', '')}</span>
+                {slug === 'today' && navBadge('today') > 0 && !active && (
+                  <span className="absolute right-2 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-crimson px-1 text-[9px] font-bold text-white">{navBadge('today')}</span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
@@ -418,11 +642,24 @@ function Overview({ role, user, reports, allReports, teams, notifications, analy
           {role === 'field-team' && <Link href="/field-team/today" className="btn-primary"><Icon name="faCalendarDays" /> Today&apos;s Tasks</Link>}
           {role === 'admin' && <Link href="/admin/analytics" className="btn-primary"><Icon name="faChartLine" /> View Analytics</Link>}
         </div>
+        <dl className="relative mt-7 grid grid-cols-2 gap-3 border-t border-line pt-5 sm:grid-cols-4">
+          {[
+            ['Open hazards', open.length, 'text-white'],
+            ['Critical open', open.filter((r) => r.priority === 'Critical').length, 'text-bright'],
+            ['Verified resolved', count(allReports, ['Resolved']), 'text-white'],
+            ['Awaiting verification', count(allReports, ['Awaiting Verification', 'Work Completed']), 'text-white'],
+          ].map(([k, v, cls]) => (
+            <div key={k}>
+              <dd className={`font-display text-2xl font-bold ${cls}`}>{v}</dd>
+              <dt className="mt-0.5 font-heading text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{k}</dt>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map(([icon, label, value, hint], i) => (
-          <div key={label} className="dash-in"><Kpi icon={icon} label={label} value={value} hint={hint} accent={i === 0} /></div>
+          <div key={label} className="dash-in"><Kpi icon={icon} label={label} value={value} hint={hint} accent={i === 0} index={i} /></div>
         ))}
       </div>
 
@@ -432,6 +669,50 @@ function Overview({ role, user, reports, allReports, teams, notifications, analy
           <div className="dash-in"><ChartCard title="Monthly Trend" subtitle="Submitted vs verified resolved"><MonthlyArea data={analytics.monthly} /></ChartCard></div>
         </div>
       )}
+
+      {(() => {
+        const order = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+        const queueSource = role === 'citizen' ? mine.filter((r) => !['Resolved', 'Rejected', 'Duplicate'].includes(r.status))
+          : role === 'field-team' ? mine.filter((r) => ['Assigned', 'In Progress', 'Reopened', 'On Hold'].includes(r.status))
+          : open;
+        const queue = [...queueSource]
+          .sort((a, b) => (order[a.priority] ?? 9) - (order[b.priority] ?? 9) || new Date(b.createdAt) - new Date(a.createdAt))
+          .slice(0, 4);
+        const queueTitle = role === 'citizen' ? 'Your reports in motion' : role === 'field-team' ? 'Next on your task list' : 'Priority queue — act first';
+        const queueHref = role === 'citizen' ? '/citizen/my-reports' : role === 'field-team' ? '/field-team/today'
+          : role === 'authority' ? '/authority/priority-queue' : '/admin/reports';
+        return (
+          <section className="card dash-in overflow-hidden" aria-label={queueTitle}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-deep/50 px-5 py-4 sm:px-6">
+              <h3 className="flex items-center gap-2.5 font-display text-base font-bold text-white">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-crimson text-white shadow-crimson"><Icon name="faFlag" /></span>
+                {queueTitle}
+              </h3>
+              <Link href={queueHref} className="text-sm font-bold text-bright hover:text-white">Open queue →</Link>
+            </div>
+            {queue.length === 0 ? (
+              <p className="flex items-center gap-3 px-5 py-6 text-sm text-muted sm:px-6">
+                <Icon name="faCircleCheck" className="text-lg text-bright" />
+                Nothing waiting here right now — new items appear the moment they need action.
+              </p>
+            ) : (
+              <ol className="divide-y divide-line">
+                {queue.map((r, i) => (
+                  <li key={r._id} className="flex flex-wrap items-center gap-3 px-5 py-4 transition hover:bg-deep/50 sm:px-6">
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold ${i === 0 ? 'bg-crimson text-white shadow-crimson' : 'border border-line bg-onyx text-muted'}`}>{i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-white">{r.title}</span>
+                      <span className="text-xs text-muted">{r.reportId} · {categoryName(r.category)} · {r.area} · {timeAgo(r.createdAt)}</span>
+                    </span>
+                    <PriorityBadge value={r.priority} />
+                    <StatusBadge status={r.status} />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        );
+      })()}
 
       <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
         <section className="dash-in min-w-0">
@@ -447,9 +728,9 @@ function Overview({ role, user, reports, allReports, teams, notifications, analy
         </section>
         <section className="card dash-in h-fit min-w-0 p-5 sm:p-6">
           <h3 className="font-display text-lg font-bold text-white">Recent Activity</h3>
-          <ul className="mt-4 space-y-3">
+          <ul className="relative mt-4 space-y-4 before:absolute before:bottom-2 before:left-[17px] before:top-2 before:w-px before:bg-line">
             {notifications.slice(0, 6).map((n) => (
-              <li key={n._id} className="flex gap-3">
+              <li key={n._id} className="relative flex gap-3">
                 <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${n.read ? 'bg-deep text-muted' : 'bg-crimson/15 text-bright'}`}>
                   <Icon name="faBell" />
                 </span>
@@ -522,6 +803,11 @@ function ReportsSection({ role, section, user, reports, allReports, teams, reloa
 
 function NotificationsView({ notifications, reload }) {
   const { toast } = useToast();
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const visible = notifications.filter((n) =>
+    (filter === 'all' || !n.read)
+    && `${n.title} ${n.body}`.toLowerCase().includes(query.toLowerCase()));
   const mark = async (id) => {
     try {
       const data = await apiFetch('/api/notifications', { method: 'PATCH', body: JSON.stringify(id ? { id } : { all: true }) });
@@ -535,12 +821,23 @@ function NotificationsView({ notifications, reload }) {
         <h3 className="font-display text-lg font-bold text-white">
           {notifications.filter((n) => !n.read).length} unread · {notifications.length} total
         </h3>
-        <button type="button" className="btn-secondary !py-2.5" onClick={() => mark(null)}>
+        <button type="button" className="btn-secondary !py-2.5" onClick={() => mark(null)}
+          disabled={notifications.every((n) => n.read)}>
           <Icon name="faCircleCheck" className="text-bright" /> Mark all read
         </button>
       </div>
-      <ul className="mt-5 divide-y divide-line">
-        {notifications.map((n) => (
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <Tabs label="Notification filter" value={filter} onChange={setFilter}
+          tabs={[{ id: 'all', label: 'All', count: notifications.length },
+            { id: 'unread', label: 'Unread', count: notifications.filter((n) => !n.read).length }]} />
+        <div className="relative min-w-[200px] flex-1">
+          <Icon name="faMagnifyingGlass" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input aria-label="Search notifications" className="input !pl-11" placeholder="Search notifications…"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+      </div>
+      <ul className="mt-2 divide-y divide-line">
+        {visible.map((n) => (
           <li key={n._id} className="flex flex-wrap items-start gap-4 py-4">
             <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${n.read ? 'bg-deep text-muted' : 'bg-crimson text-white shadow-crimson'}`}>
               <Icon name="faBell" />
@@ -555,8 +852,12 @@ function NotificationsView({ notifications, reload }) {
             )}
           </li>
         ))}
-        {notifications.length === 0 && (
-          <li className="py-4"><EmptyState icon="faBell" title="No notifications" body="Report and assignment updates will appear here as soon as they happen." /></li>
+        {visible.length === 0 && (
+          <li className="py-4"><EmptyState icon="faBell"
+            title={notifications.length === 0 ? 'No notifications' : 'Nothing matches'}
+            body={notifications.length === 0
+              ? 'Report and assignment updates will appear here as soon as they happen.'
+              : 'No notifications match this filter or search.'} /></li>
         )}
       </ul>
       <p className="mt-4 text-xs text-muted">Email and Web Push delivery activate only when configured by the administrator — in-app notifications are always real.</p>
@@ -821,14 +1122,9 @@ function MapView({ allReports }) {
     && (area === 'all' || r.area === area));
   return (
     <div className="dash-in space-y-5">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Map views">
-        {[['map', 'Safety Map', 'faMapLocationDot'], ['route', 'Safe Route Assistance', 'faRoute']].map(([id, label, icon]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={tab === id ? 'btn-primary !py-2.5' : 'btn-secondary !py-2.5'}>
-            <Icon name={icon} /> {label}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Map views" value={tab} onChange={setTab} className="w-fit max-w-full"
+        tabs={[{ id: 'map', label: 'Safety Map', icon: 'faMapLocationDot' },
+          { id: 'route', label: 'Safe Route Assistance', icon: 'faRoute' }]} />
       {tab === 'map' ? (
         <>
           <div className="card flex flex-wrap gap-3 p-4">
@@ -849,7 +1145,7 @@ function MapView({ allReports }) {
               {AREAS.map((a) => <option key={a.name}>{a.name}</option>)}
             </select>
           </div>
-          <p className="text-sm text-muted">Showing <b className="text-white">{filtered.length}</b> reported hazards. Red zones summarise open reports by area — community data, not official closures.</p>
+          <p className="text-sm text-muted" aria-live="polite">Showing <b className="text-white">{filtered.length}</b> of {allReports.length} reported hazards. Red zones summarise open reports by area — community data, not official closures.</p>
           <SafetyMap reports={filtered} height="560px" />
         </>
       ) : (
@@ -903,14 +1199,14 @@ function AnalyticsView({ analytics, reload }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon="faClipboardList" label="Total Reports" value={s.totalReports} accent />
-        <Kpi icon="faCircleCheck" label="Resolution Rate" value={`${s.resolutionRate}%`} hint={`${s.resolvedReports} verified resolved`} />
-        <Kpi icon="faClock" label="Avg Resolution" value={s.avgResolutionDays === null ? '—' : `${s.avgResolutionDays}d`} hint="Submission → verified resolved" />
-        <Kpi icon="faGaugeHigh" label="Avg First Response" value={s.avgResponseHours === null ? '—' : `${s.avgResponseHours}h`} hint="Submission → first status change" />
-        <Kpi icon="faFlag" label="Critical Open" value={s.criticalOpen} />
-        <Kpi icon="faTriangleExclamation" label="Pending" value={s.pending} hint="Submitted / under review" />
-        <Kpi icon="faArrowsSplitUpAndLeft" label="Reopened" value={s.reopened} />
-        <Kpi icon="faCity" label="Areas Covered" value={s.areasCovered} />
+        <Kpi icon="faClipboardList" label="Total Reports" value={s.totalReports} accent index={0} />
+        <Kpi icon="faCircleCheck" label="Resolution Rate" value={`${s.resolutionRate}%`} hint={`${s.resolvedReports} verified resolved`} index={1} />
+        <Kpi icon="faClock" label="Avg Resolution" value={s.avgResolutionDays === null ? '—' : `${s.avgResolutionDays}d`} hint="Submission → verified resolved" index={2} />
+        <Kpi icon="faGaugeHigh" label="Avg First Response" value={s.avgResponseHours === null ? '—' : `${s.avgResponseHours}h`} hint="Submission → first status change" index={3} />
+        <Kpi icon="faFlag" label="Critical Open" value={s.criticalOpen} index={4} />
+        <Kpi icon="faTriangleExclamation" label="Pending" value={s.pending} hint="Submitted / under review" index={5} />
+        <Kpi icon="faArrowsSplitUpAndLeft" label="Reopened" value={s.reopened} index={6} />
+        <Kpi icon="faCity" label="Areas Covered" value={s.areasCovered} index={7} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -931,6 +1227,14 @@ function LogsView() {
   const [logs, setLogs] = useState([]);
   const [history, setHistory] = useState([]);
   const [tab, setTab] = useState('audit');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const perPage = 12;
+  const rows = (tab === 'audit' ? logs : history).filter((r) =>
+    JSON.stringify(r).toLowerCase().includes(query.toLowerCase()));
+  const pages = Math.max(1, Math.ceil(rows.length / perPage));
+  const safePage = Math.min(page, pages);
+  const pageRows = rows.slice((safePage - 1) * perPage, safePage * perPage);
   useEffect(() => {
     apiFetch('/api/audit?limit=60')
       .then((d) => { setLogs(d.logs); setHistory(d.history); })
@@ -938,11 +1242,15 @@ function LogsView() {
   }, [toast]);
   return (
     <div className="dash-in space-y-5">
-      <div className="flex gap-2" role="tablist" aria-label="Log types">
-        {[['audit', 'Audit Log'], ['history', 'Status History']].map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={tab === id ? 'btn-primary !py-2.5' : 'btn-secondary !py-2.5'}>{label}</button>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs label="Log types" value={tab} onChange={(id) => { setTab(id); setPage(1); }}
+          tabs={[{ id: 'audit', label: 'Audit Log', icon: 'faScroll', count: logs.length },
+            { id: 'history', label: 'Status History', icon: 'faClock', count: history.length }]} />
+        <div className="relative min-w-[220px] flex-1">
+          <Icon name="faMagnifyingGlass" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input aria-label="Search logs" className="input !pl-11" placeholder="Search actor, action or detail…"
+            value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
+        </div>
       </div>
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
@@ -954,14 +1262,14 @@ function LogsView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {tab === 'audit' ? logs.map((l) => (
+              {tab === 'audit' ? pageRows.map((l) => (
                 <tr key={l._id} className="transition hover:bg-deep/60">
                   <td className="table-cell whitespace-nowrap text-muted">{timeAgo(l.createdAt)}</td>
                   <td className="table-cell font-semibold text-white">{l.actorName}</td>
                   <td className="table-cell"><span className="rounded-full border border-crimson/40 bg-crimson/10 px-2.5 py-1 font-heading text-[11px] font-bold text-bright">{l.action}</span></td>
                   <td className="table-cell text-muted">{l.entity} {l.entityId} — {l.detail}</td>
                 </tr>
-              )) : history.map((h) => (
+              )) : pageRows.map((h) => (
                 <tr key={h._id} className="transition hover:bg-deep/60">
                   <td className="table-cell whitespace-nowrap text-muted">{timeAgo(h.at)}</td>
                   <td className="table-cell font-semibold text-white">{h.byName}</td>
@@ -972,8 +1280,15 @@ function LogsView() {
             </tbody>
           </table>
         </div>
-        {((tab === 'audit' && logs.length === 0) || (tab === 'history' && history.length === 0)) && (
-          <div className="p-5"><EmptyState icon="faScroll" title="No log entries yet" body="Workflow and administration actions will be recorded here with actor and timestamp." /></div>
+        {rows.length === 0 && (
+          <div className="p-5"><EmptyState icon="faScroll"
+            title={query ? 'No log entries match' : 'No log entries yet'}
+            body={query ? 'Try a different actor, action or keyword.' : 'Workflow and administration actions will be recorded here with actor and timestamp.'} /></div>
+        )}
+        {rows.length > 0 && (
+          <div className="border-t border-line px-5 py-4">
+            <Pagination page={safePage} pages={pages} onPage={setPage} total={rows.length} perPage={perPage} label="entries" />
+          </div>
         )}
       </div>
     </div>
@@ -982,6 +1297,9 @@ function LogsView() {
 
 function TeamsView({ role, teams, reload }) {
   const { toast } = useToast();
+  const [query, setQuery] = useState('');
+  const visibleTeams = teams.filter((t) =>
+    `${t.name} ${t.leadName} ${(t.areas || []).join(' ')}`.toLowerCase().includes(query.toLowerCase()));
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', areas: '' });
   const [busy, setBusy] = useState(false);
@@ -1001,13 +1319,22 @@ function TeamsView({ role, teams, reload }) {
   };
   return (
     <div className="dash-in space-y-5">
-      {role === 'admin' && (
-        <div className="flex justify-end">
-          <button type="button" className="btn-primary" onClick={() => setOpen(true)}><Icon name="faPlus" /> Create Field Team</button>
+      <div className="flex flex-wrap gap-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Icon name="faMagnifyingGlass" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input aria-label="Search field teams" className="input !pl-11" placeholder="Search team, lead or coverage area…"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
+        {role === 'admin' && (
+          <button type="button" className="btn-primary" onClick={() => setOpen(true)}><Icon name="faPlus" /> Create Field Team</button>
+        )}
+      </div>
+      {visibleTeams.length === 0 && (
+        <EmptyState icon="faUsers" title={teams.length ? 'No teams match' : 'No field teams yet'}
+          body={teams.length ? 'Try a different team, lead or area.' : 'Field teams created by the administrator will appear here with coverage and workload.'} />
       )}
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {teams.map((t) => (
+        {visibleTeams.map((t) => (
           <article key={t._id} className="card p-6 transition hover:-translate-y-1 hover:border-crimson/60">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-crimson/12 text-lg text-bright"><Icon name="faScrewdriverWrench" /></span>
             <h3 className="mt-4 font-display text-lg font-bold text-white">{t.name}</h3>
@@ -1047,6 +1374,12 @@ function TeamsView({ role, teams, reload }) {
 function AreasView({ role }) {
   const { toast } = useToast();
   const [areas, setAreas] = useState([]);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('open');
+  const visibleAreas = areas
+    .filter((a) => a.name.toLowerCase().includes(query.toLowerCase()))
+    .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name)
+      : sort === 'total' ? b.reportCount - a.reportCount : b.openCount - a.openCount);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', lat: '24.88', lng: '67.06', description: '' });
   const [busy, setBusy] = useState(false);
@@ -1063,9 +1396,24 @@ function AreasView({ role }) {
   };
   return (
     <div className="dash-in space-y-5">
-      {role === 'admin' && <div className="flex justify-end"><button type="button" className="btn-primary" onClick={() => setOpen(true)}><Icon name="faPlus" /> Add Area</button></div>}
+      <div className="flex flex-wrap gap-3">
+        <div className="relative min-w-[200px] flex-1">
+          <Icon name="faMagnifyingGlass" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input aria-label="Search areas" className="input !pl-11" placeholder="Search Karachi areas…"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        <select aria-label="Sort areas" className="input !w-auto" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="open">Most open hazards</option>
+          <option value="total">Most reports</option>
+          <option value="name">Name A–Z</option>
+        </select>
+        {role === 'admin' && <button type="button" className="btn-primary" onClick={() => setOpen(true)}><Icon name="faPlus" /> Add Area</button>}
+      </div>
+      {visibleAreas.length === 0 && areas.length > 0 && (
+        <EmptyState icon="faCity" title="No areas match" body="Try a different area name." />
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {areas.map((a) => (
+        {visibleAreas.map((a) => (
           <article key={a._id} className="card p-5 transition hover:-translate-y-1 hover:border-crimson/60">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2.5 font-display font-bold text-white"><Icon name="faLocationDot" className="text-bright" />{a.name}</h3>
@@ -1107,6 +1455,9 @@ function AreasView({ role }) {
 function CategoriesView() {
   const { toast } = useToast();
   const [categories, setCategories] = useState([]);
+  const [query, setQuery] = useState('');
+  const visibleCategories = categories.filter((c) =>
+    `${c.name} ${c.description || ''}`.toLowerCase().includes(query.toLowerCase()));
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', description: '' });
   const [busy, setBusy] = useState(false);
@@ -1129,9 +1480,19 @@ function CategoriesView() {
   };
   return (
     <div className="dash-in space-y-5">
-      <div className="flex justify-end"><button type="button" className="btn-primary" onClick={() => setOpen(true)}><Icon name="faPlus" /> Add Category</button></div>
+      <div className="flex flex-wrap gap-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Icon name="faMagnifyingGlass" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input aria-label="Search categories" className="input !pl-11" placeholder="Search hazard categories…"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        <button type="button" className="btn-primary" onClick={() => setOpen(true)}><Icon name="faPlus" /> Add Category</button>
+      </div>
+      {visibleCategories.length === 0 && categories.length > 0 && (
+        <EmptyState icon="faLayerGroup" title="No categories match" body="Try a different category name or keyword." />
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {categories.map((c) => (
+        {visibleCategories.map((c) => (
           <article key={c.slug} className={`card p-5 transition hover:-translate-y-1 ${c.active === false ? 'opacity-55' : 'hover:border-crimson/60'}`}>
             <div className="flex items-start justify-between gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-crimson/12 text-bright"><Icon name={c.icon} /></span>
@@ -1163,6 +1524,10 @@ function UsersView({ section, teams }) {
   const roleFilter = section === 'citizens' ? 'citizen' : section === 'authorities' ? 'authority' : 'all';
   const [users, setUsers] = useState([]);
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sort, setSort] = useState('name');
+  const [page, setPage] = useState(1);
+  const perPage = 10;
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', phone: '', role: 'authority', area: 'Clifton', password: '', teamId: '' });
   const [busy, setBusy] = useState(false);
@@ -1186,15 +1551,36 @@ function UsersView({ section, teams }) {
       load();
     } catch (err) { toast(err.message, 'error'); } finally { setBusy(false); }
   };
-  const filtered = users.filter((u) => `${u.name} ${u.email} ${u.area}`.toLowerCase().includes(query.toLowerCase()));
+  const filtered = users
+    .filter((u) => `${u.name} ${u.email} ${u.area} ${u.role}`.toLowerCase().includes(query.toLowerCase())
+      && (statusFilter === 'all' || u.status === statusFilter))
+    .sort((a, b) => sort === 'role' ? a.role.localeCompare(b.role) || a.name.localeCompare(b.name)
+      : sort === 'status' ? a.status.localeCompare(b.status) || a.name.localeCompare(b.name)
+      : a.name.localeCompare(b.name));
+  const pages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const safePage = Math.min(page, pages);
+  const pageUsers = filtered.slice((safePage - 1) * perPage, safePage * perPage);
 
   return (
     <div className="dash-in space-y-5">
       <div className="flex flex-wrap gap-3">
         <div className="relative min-w-[220px] flex-1">
           <Icon name="faMagnifyingGlass" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          <input aria-label="Search users" className="input !pl-11" placeholder="Search name, email or area…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input aria-label="Search users" className="input !pl-11" placeholder="Search name, email or area…"
+            value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
         </div>
+        <select aria-label="Filter by account status" className="input !w-auto" value={statusFilter}
+          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+          <option value="all">All statuses</option>
+          <option value="active">Active</option>
+          <option value="pending">Pending</option>
+          <option value="suspended">Suspended</option>
+        </select>
+        <select aria-label="Sort users" className="input !w-auto" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="name">Name A–Z</option>
+          <option value="role">By role</option>
+          <option value="status">By status</option>
+        </select>
         <button type="button" className="btn-primary" onClick={() => setOpen(true)}><Icon name="faPlus" /> Provision Account</button>
       </div>
       <div className="card overflow-hidden">
@@ -1207,7 +1593,7 @@ function UsersView({ section, teams }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {filtered.map((u) => (
+              {pageUsers.map((u) => (
                 <tr key={u._id} className="transition hover:bg-deep/60">
                   <td className="table-cell">
                     <p className="flex items-center gap-3">
@@ -1246,7 +1632,12 @@ function UsersView({ section, teams }) {
             </tbody>
           </table>
         </div>
-        {filtered.length === 0 && <div className="p-5"><EmptyState icon="faUsers" title="No users found" body="No accounts match this view or search." /></div>}
+        {filtered.length === 0 && <div className="p-5"><EmptyState icon="faUsers" title="No users found" body="No accounts match this view, search or status filter." /></div>}
+        {filtered.length > 0 && (
+          <div className="border-t border-line px-5 py-4">
+            <Pagination page={safePage} pages={pages} onPage={setPage} total={filtered.length} perPage={perPage} label="users" />
+          </div>
+        )}
       </div>
       <p className="text-xs text-muted">Public registration only creates Citizens. Authority and Field Team accounts are provisioned here by the Super Admin.</p>
 

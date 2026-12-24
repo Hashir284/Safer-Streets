@@ -3,9 +3,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CATEGORIES, STATUSES, PRIORITIES, categoryName } from '@/lib/constants';
 import {
-  Icon, Modal, StatusBadge, PriorityBadge, EmptyState, apiFetch, useToast, formatDate, timeAgo,
+  Icon, Modal, StatusBadge, PriorityBadge, EmptyState, Pagination, ProgressBar,
+  apiFetch, useToast, formatDate, timeAgo,
 } from './ui';
 import { uploadEvidence } from './ReportForm';
+
+function ActionButton({ action, label, icon, primary = false, extra = {}, busy, onAct }) {
+  return (
+    <button type="button" disabled={Boolean(busy)} onClick={() => onAct(action, extra)} aria-busy={busy === action}
+      className={`${primary ? 'btn-primary' : 'btn-secondary'} !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-55`}>
+      {busy === action ? <span className="spinner" /> : icon && <Icon name={icon} />}
+      {label}
+    </button>
+  );
+}
 
 export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
   const { toast } = useToast();
@@ -64,18 +75,15 @@ export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
     } catch (err) { toast(err.message, 'error'); }
   };
 
-  const ActionButton = ({ action, label, icon, primary = false, extra = {} }) => (
-    <button type="button" disabled={Boolean(busy)} onClick={() => act(action, extra)}
-      className={`${primary ? 'btn-primary' : 'btn-secondary'} !px-4 !py-2.5 !text-xs`}>
-      {busy === action ? <span className="spinner" /> : icon && <Icon name={icon} />}
-      {label}
-    </button>
-  );
+  const AB = (props) => <ActionButton {...props} busy={busy} onAct={act} />;
 
   return (
-    <Modal open={Boolean(report)} onClose={onClose} title={`${r.reportId} — Hazard Report`} wide>
+    <Modal open={Boolean(report)} onClose={onClose} title={`${r.reportId} — Hazard Report`} wide
+      description={detail ? undefined : 'Loading the full record…'}>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="relative -mx-1 overflow-hidden rounded-3xl border border-line bg-onyx/70 p-5">
+          <div className="crimson-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h4 className="font-display text-xl font-bold leading-snug text-white">{r.title}</h4>
             <p className="mt-1.5 text-sm text-muted">
@@ -94,6 +102,16 @@ export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
               Severity {r.severity}
             </span>
           </div>
+          </div>
+          <dl className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[['Area', r.area || '—'], ['Street', r.street || '—'], ['Reported', formatDate(r.createdAt)],
+              ['Target', r.targetDate ? formatDate(r.targetDate) : 'Not set']].map(([k, v]) => (
+              <div key={k} className="rounded-2xl border border-line bg-charcoal/80 px-3.5 py-3">
+                <dt className="font-heading text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{k}</dt>
+                <dd className="mt-1 truncate text-sm font-semibold text-white">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         <p className="rounded-2xl border border-line bg-onyx px-4 py-3.5 text-sm leading-relaxed text-soft">{r.description}</p>
@@ -109,11 +127,11 @@ export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
             <h5 className="label">Evidence</h5>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[...(r.evidence || []), ...(r.completionEvidence || [])].map((e, i) => (
-                <figure key={i} className="overflow-hidden rounded-2xl border border-line">
+                <figure key={i} className="group overflow-hidden rounded-2xl border border-line transition hover:border-crimson/60">
                   {e.kind === 'video'
                     ? <video src={e.url} className="h-28 w-full object-cover" controls />
                     // eslint-disable-next-line @next/next/no-img-element
-                    : <img src={e.url} alt={e.name || 'Hazard evidence'} className="h-28 w-full object-cover" loading="lazy" />}
+                    : <img src={e.url} alt={e.name || 'Hazard evidence'} className="h-28 w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />}
                   <figcaption className="truncate bg-deep px-2.5 py-1.5 text-[11px] text-muted">{e.kind} · {e.name}</figcaption>
                 </figure>
               ))}
@@ -122,14 +140,7 @@ export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
         )}
 
         {(r.progress > 0 || r.status === 'In Progress') && (
-          <div>
-            <div className="flex justify-between font-heading text-xs font-bold text-muted">
-              <span>FIELD PROGRESS</span><span className="text-white">{r.progress || 0}%</span>
-            </div>
-            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-onyx">
-              <div className="h-full rounded-full bg-crimson transition-all duration-700" style={{ width: `${r.progress || 0}%` }} />
-            </div>
-          </div>
+          <ProgressBar value={r.progress || 0} label="FIELD PROGRESS" />
         )}
 
         {user && (isAuthority || isField || isReporter) && (
@@ -142,15 +153,15 @@ export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
             {isAuthority && (
               <div className="mt-5 space-y-5">
                 <div className="flex flex-wrap gap-2.5">
-                  {r.status === 'Submitted' && <ActionButton action="under-review" label="Take Under Review" icon="faEye" />}
-                  {['Submitted', 'Under Review', 'Reopened'].includes(r.status) && <ActionButton action="verify" label="Verify Report" icon="faCircleCheck" primary />}
-                  {!['Resolved', 'Rejected'].includes(r.status) && <ActionButton action="hold" label="On Hold" icon="faClock" />}
+                  {r.status === 'Submitted' && <ActionButton busy={busy} onAct={act} action="under-review" label="Take Under Review" icon="faEye" />}
+                  {['Submitted', 'Under Review', 'Reopened'].includes(r.status) && <ActionButton busy={busy} onAct={act} action="verify" label="Verify Report" icon="faCircleCheck" primary />}
+                  {!['Resolved', 'Rejected'].includes(r.status) && <ActionButton busy={busy} onAct={act} action="hold" label="On Hold" icon="faClock" />}
                   {['Awaiting Verification', 'Work Completed'].includes(r.status) && (
-                    <ActionButton action="approve-resolution" label="Approve Verified Resolution" icon="faShieldHalved" primary />
+                    <ActionButton busy={busy} onAct={act} action="approve-resolution" label="Approve Verified Resolution" icon="faShieldHalved" primary />
                   )}
-                  {['Resolved', 'Awaiting Verification'].includes(r.status) && <ActionButton action="reopen" label="Reopen" icon="faTriangleExclamation" />}
-                  {!['Resolved', 'Rejected', 'Duplicate'].includes(r.status) && <ActionButton action="reject" label="Reject with Reason" icon="faBan" />}
-                  <ActionButton action="note" label="Add Internal Note" icon="faFileLines" />
+                  {['Resolved', 'Awaiting Verification'].includes(r.status) && <ActionButton busy={busy} onAct={act} action="reopen" label="Reopen" icon="faTriangleExclamation" />}
+                  {!['Resolved', 'Rejected', 'Duplicate'].includes(r.status) && <ActionButton busy={busy} onAct={act} action="reject" label="Reject with Reason" icon="faBan" />}
+                  <ActionButton busy={busy} onAct={act} action="note" label="Add Internal Note" icon="faFileLines" />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
                   <div>
@@ -200,12 +211,12 @@ export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
             {isField && (
               <div className="mt-5 space-y-5">
                 <div className="flex flex-wrap gap-2.5">
-                  {r.status === 'Assigned' && <ActionButton action="accept" label="Accept Assignment" icon="faCircleCheck" primary />}
-                  {['Assigned', 'Reopened', 'On Hold'].includes(r.status) && <ActionButton action="start" label="Start Work" icon="faScrewdriverWrench" primary />}
-                  <ActionButton action="note" label="Add Progress Note" icon="faFileLines" />
-                  <ActionButton action="reassign" label="Request Reassignment" icon="faUsers" />
-                  <ActionButton action="unable" label="Unable to Complete" icon="faTriangleExclamation" />
-                  {r.status === 'Assigned' && <ActionButton action="rejectAssignment" label="Reject Assignment" icon="faBan" />}
+                  {r.status === 'Assigned' && <ActionButton busy={busy} onAct={act} action="accept" label="Accept Assignment" icon="faCircleCheck" primary />}
+                  {['Assigned', 'Reopened', 'On Hold'].includes(r.status) && <ActionButton busy={busy} onAct={act} action="start" label="Start Work" icon="faScrewdriverWrench" primary />}
+                  <ActionButton busy={busy} onAct={act} action="note" label="Add Progress Note" icon="faFileLines" />
+                  <ActionButton busy={busy} onAct={act} action="reassign" label="Request Reassignment" icon="faUsers" />
+                  <ActionButton busy={busy} onAct={act} action="unable" label="Unable to Complete" icon="faTriangleExclamation" />
+                  {r.status === 'Assigned' && <ActionButton busy={busy} onAct={act} action="rejectAssignment" label="Reject Assignment" icon="faBan" />}
                 </div>
                 <div>
                   <label className="label" htmlFor="progress-range">Progress: {progress}%</label>
@@ -252,7 +263,7 @@ export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
             {isReporter && !isAuthority && r.status === 'Resolved' && (
               <div className="mt-5">
                 <p className="mb-3 text-sm text-muted">Still seeing this hazard? Add a note above explaining why, then reopen.</p>
-                <ActionButton action="citizen-reopen" label="Reopen — Issue Still Present" icon="faTriangleExclamation" primary />
+                <ActionButton busy={busy} onAct={act} action="citizen-reopen" label="Reopen — Issue Still Present" icon="faTriangleExclamation" primary />
               </div>
             )}
           </section>
@@ -273,10 +284,10 @@ export function ReportDetail({ report, user, teams = [], onClose, onChanged }) {
 
         <section aria-label="Status history">
           <h5 className="label">Status history</h5>
-          <ol className="relative space-y-4 border-l border-line pl-6">
+          <ol className="relative space-y-4 border-l-2 border-line pl-6">
             {history.map((h) => (
               <li key={h._id} className="relative">
-                <span className="absolute -left-[31px] top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-onyx bg-crimson" />
+                <span className="absolute -left-[33px] top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-charcoal bg-crimson shadow-crimson" />
                 <p className="text-sm">
                   <b className="text-white">{h.from ? `${h.from} → ${h.to}` : h.to}</b>
                   <span className="text-muted"> · {h.byName} · {formatDate(h.at)}</span>
@@ -304,17 +315,30 @@ export function ReportsTable({ reports, user, teams = [], onChanged, showReporte
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const [category, setCategory] = useState('all');
+  const [priority, setPriority] = useState('all');
+  const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
   const perPage = 8;
 
+  const priorityOrder = { Critical: 0, High: 1, Medium: 2, Low: 3 };
   const filtered = reports.filter((r) => {
     const q = query.toLowerCase();
-    return (!q || [r.title, r.reportId, r.area, r.street].join(' ').toLowerCase().includes(q))
+    return (!q || [r.title, r.reportId, r.area, r.street, r.reporterName].join(' ').toLowerCase().includes(q))
       && (status === 'all' || r.status === status)
-      && (category === 'all' || r.category === category);
+      && (category === 'all' || r.category === category)
+      && (priority === 'all' || r.priority === priority);
+  }).sort((a, b) => {
+    if (sort === 'oldest') return new Date(a.createdAt) - new Date(b.createdAt);
+    if (sort === 'priority') return (priorityOrder[a.priority] ?? 9) - (priorityOrder[b.priority] ?? 9)
+      || new Date(b.createdAt) - new Date(a.createdAt);
+    if (sort === 'title') return String(a.title).localeCompare(String(b.title));
+    return new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt);
   });
   const pages = Math.max(1, Math.ceil(filtered.length / perPage));
-  const pageItems = filtered.slice((page - 1) * perPage, page * perPage);
+  const safePage = Math.min(page, pages);
+  const pageItems = filtered.slice((safePage - 1) * perPage, safePage * perPage);
+  const hasFilters = query || status !== 'all' || category !== 'all' || priority !== 'all';
+  const clearFilters = () => { setQuery(''); setStatus('all'); setCategory('all'); setPriority('all'); setPage(1); };
 
   return (
     <div className="card min-w-0 overflow-hidden">
@@ -332,12 +356,32 @@ export function ReportsTable({ reports, user, teams = [], onChanged, showReporte
           <option value="all">All categories</option>
           {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
         </select>
+        <select aria-label="Filter by priority" className="input !w-auto" value={priority} onChange={(e) => { setPriority(e.target.value); setPage(1); }}>
+          <option value="all">All priorities</option>
+          {PRIORITIES.map((pr) => <option key={pr}>{pr}</option>)}
+        </select>
+        <select aria-label="Sort reports" className="input !w-auto" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="priority">Priority first</option>
+          <option value="title">Title A–Z</option>
+        </select>
+        {hasFilters && (
+          <button type="button" onClick={clearFilters} className="btn-ghost !px-3 !py-2 !text-xs">
+            <Icon name="faXmark" /> Clear
+          </button>
+        )}
+        <p className="w-full text-xs text-muted" aria-live="polite">
+          <b className="text-white">{filtered.length}</b> of {reports.length} reports
+          {hasFilters ? ' match the current search and filters' : ' in this view'}
+        </p>
       </div>
 
       {filtered.length === 0 ? (
         <div className="p-5">
           <EmptyState icon="faClipboardList" title="No reports match"
-            body="No hazard reports match the current search and filters. Clear the filters or check back after new reports arrive." />
+            body="No hazard reports match the current search and filters. Clear the filters or check back after new reports arrive."
+            action={hasFilters ? <button type="button" onClick={clearFilters} className="btn-secondary !py-2.5">Clear search &amp; filters</button> : null} />
         </div>
       ) : (
         <>
@@ -356,7 +400,7 @@ export function ReportsTable({ reports, user, teams = [], onChanged, showReporte
               </thead>
               <tbody className="divide-y divide-line">
                 {pageItems.map((r) => (
-                  <tr key={r._id} className="transition hover:bg-deep/60">
+                  <tr key={r._id} className={`transition hover:bg-deep/60 ${r.priority === 'Critical' ? 'shadow-[inset_3px_0_0_#DC2626]' : ''}`}>
                     <td className="table-cell">
                       <p className="font-heading text-[11px] font-bold tracking-wider text-bright">{r.reportId}</p>
                       <p className="mt-0.5 max-w-[320px] truncate font-semibold text-white">{r.title}</p>
@@ -387,14 +431,9 @@ export function ReportsTable({ reports, user, teams = [], onChanged, showReporte
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
-            <p className="text-xs text-muted">Showing {pageItems.length} of {filtered.length} reports · Page {page}/{pages}</p>
-            <div className="flex gap-2">
-              <button type="button" className="btn-secondary !px-4 !py-2 !text-xs" disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}>← Previous</button>
-              <button type="button" className="btn-secondary !px-4 !py-2 !text-xs" disabled={page >= pages}
-                onClick={() => setPage((p) => p + 1)}>Next →</button>
-            </div>
+          <div className="border-t border-line px-5 py-4">
+            <Pagination page={safePage} pages={pages} onPage={setPage}
+              total={filtered.length} perPage={perPage} label="reports" />
           </div>
         </>
       )}
