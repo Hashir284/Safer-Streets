@@ -61,7 +61,7 @@ to seed an empty Atlas database (it never overwrites existing data).
 keyword classifier — never presented as AI. AI suggestions never close complaints or
 certify locations as safe.
 
-## Demo accounts (private testing only — never shown on the public UI)
+## Demo accounts (one-tap cards on the login page, owner-ordered)
 
 | Role | Email | Password |
 |---|---|---|
@@ -70,7 +70,7 @@ certify locations as safe.
 | Field Team Lead | `fieldteam@saferoute.pk` | `SEED_FIELD_TEAM_PASSWORD` env var |
 | Citizen | `citizen@saferoute.pk` | `SEED_CITIZEN_PASSWORD` env var |
 
-Set the `SEED_*_PASSWORD` environment variables (see `.env.example`) before seeding/deployment; passwords are never committed to this repository. If unset, seed accounts get random unusable passwords. Public registration only creates
+Set the `SEED_*_PASSWORD` environment variables (see `.env.example`) before seeding/deployment; passwords are never committed to this repository. The login page shows one-tap demo cards for all four roles when the matching `NEXT_PUBLIC_DEMO_*_PASSWORD` env vars are set in the hosting dashboard (same values as the seed passwords); cards hide automatically when unset. If seed passwords are unset, seed accounts get random unusable passwords. Public registration only creates
 Citizen accounts; Authority/Field Team accounts are provisioned by the Super Admin.
 
 ## Routes

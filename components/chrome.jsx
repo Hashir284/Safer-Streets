@@ -204,19 +204,74 @@ export function Header() {
 
 export function Footer() {
   const year = new Date().getFullYear();
+  const footerRef = useRef(null);
+  useEffect(() => {
+    let ctx; let cancelled = false;
+    (async () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const gsap = (await import('gsap')).default;
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      if (cancelled || !footerRef.current) return;
+      gsap.registerPlugin(ScrollTrigger);
+      ctx = gsap.context(() => {
+        gsap.fromTo('[data-footer-in]', { opacity: 0, y: 34 }, {
+          opacity: 1, y: 0, duration: 0.9, stagger: 0.1, ease: 'power3.out', clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: footerRef.current, start: 'top 82%', once: true },
+        });
+        gsap.fromTo('[data-footer-word]', { yPercent: 42, opacity: 0 }, {
+          yPercent: 0, opacity: 1, duration: 1.3, ease: 'power3.out',
+          scrollTrigger: { trigger: footerRef.current, start: 'top 70%', once: true },
+        });
+      }, footerRef);
+    })();
+    return () => { cancelled = true; ctx?.revert(); };
+  }, []);
   const cols = [
     ['Platform', [['About', '/about'], ['How It Works', '/how-it-works'], ['Features', '/features'], ['Safety Map', '/safety-map'], ['Safety Reports', '/safety-reports']]],
     ['Citizen Resources', [['Report a Hazard', '/register'], ['Create Account', '/register'], ['Sign In', '/login'], ['FAQ', '/faq'], ['Contact', '/contact']]],
     ['Safety Resources', [['Road Hazards Guide', '/features'], ['Safe Route Assistance', '/safety-map'], ['Verified Resolution', '/how-it-works'], ['Privacy Policy', '/privacy'], ['Terms & Conditions', '/terms']]],
   ];
   return (
-    <footer className="noise relative overflow-hidden border-t border-line bg-onyx">
+    <footer ref={footerRef} className="noise relative overflow-hidden border-t border-line bg-onyx">
       {/* crimson divider */}
       <div aria-hidden="true" className="h-[3px] bg-gradient-to-r from-transparent via-crimson to-transparent" />
       <div aria-hidden="true" className="grid-pattern pointer-events-none absolute inset-0 opacity-50" />
       <div aria-hidden="true" className="crimson-glow pointer-events-none absolute inset-0 opacity-60" />
-      <div className="relative mx-auto max-w-shell px-4 pt-16 sm:px-6 lg:px-10 lg:pt-20">
-        <div className="grid gap-12 lg:grid-cols-[1.5fr_repeat(3,1fr)] lg:gap-10">
+      <div className="relative mx-auto max-w-shell px-4 pt-14 sm:px-6 lg:px-10 lg:pt-20">
+        {/* pro-max CTA band */}
+        <div data-footer-in className="relative mb-14 overflow-hidden rounded-[32px] border border-crimson/35 bg-charcoal/90 px-6 py-10 shadow-premium sm:px-10 lg:mb-16 lg:px-14 lg:py-14">
+          <div aria-hidden="true" className="crimson-glow pointer-events-none absolute inset-0" />
+          <div aria-hidden="true" className="grid-pattern-fine pointer-events-none absolute inset-0 opacity-50" />
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-crimson to-transparent" />
+          <div className="relative grid items-center gap-8 lg:grid-cols-[1.6fr_1fr]">
+            <div>
+              <p className="eyebrow-plain"><Icon name="faShieldHalved" /> SafeRoute Karachi</p>
+              <h2 className="mt-4 font-display text-3xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl">
+                See a hazard?<br /><span className="text-bright">Report it. Track it. Fix it.</span>
+              </h2>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+                One photo and a map pin start a verified workflow — citizen report, authority
+                verification, field repair and proof before anything is marked resolved.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 lg:items-end">
+              <Link href="/register" className="btn-primary btn-lg w-full justify-center lg:w-auto">
+                <Icon name="faTriangleExclamation" /> Report a Hazard
+              </Link>
+              <Link href="/safety-map" className="btn-outline btn-lg w-full justify-center lg:w-auto">
+                <Icon name="faMapLocationDot" className="text-bright" /> Explore Safety Map
+              </Link>
+              <div className="flex flex-wrap gap-2 lg:justify-end" aria-label="Platform capabilities">
+                {[['faMapLocationDot', 'Live Safety Map'], ['faRobot', 'AI Hazard Intelligence'], ['faCircleCheck', 'Verified Resolution']].map(([icon, label]) => (
+                  <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-onyx/70 px-3 py-1.5 font-heading text-[10px] font-bold uppercase tracking-wider text-soft">
+                    <Icon name={icon} className="text-bright" />{label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-footer-in className="grid gap-12 lg:grid-cols-[1.5fr_repeat(3,1fr)] lg:gap-10">
           <div>
             <Logo />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted">
@@ -239,6 +294,39 @@ export function Footer() {
               Hazard information is public so streets get safer. Personal information stays private —
               public views never expose citizen contact details.
             </p>
+            {/* creator contact — owner-ordered details only */}
+            <div className="mt-7 max-w-sm rounded-3xl border border-line bg-white/[0.03] p-4 shadow-premium backdrop-blur">
+              <p className="flex items-center gap-2 font-heading text-[10px] font-bold uppercase tracking-[0.24em] text-bright">
+                <Icon name="faBolt" /> Get in touch
+              </p>
+              <div className="mt-3 grid gap-2">
+                <a href="https://wa.me/923193879205" target="_blank" rel="noopener noreferrer"
+                  className="group flex items-center gap-3 rounded-2xl border border-line bg-onyx/70 px-3.5 py-3 transition duration-300 hover:-translate-y-0.5 hover:border-crimson/70 hover:shadow-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson/15 text-lg text-bright ring-1 ring-crimson/40 transition group-hover:bg-crimson group-hover:text-white">
+                    <Icon name="faWhatsapp" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-heading text-[10px] font-bold uppercase tracking-widest text-muted">WhatsApp</span>
+                    <span className="block truncate text-sm font-bold text-white">03193879205</span>
+                  </span>
+                  <Icon name="faArrowUpRightFromSquare" className="ml-auto shrink-0 text-[10px] text-muted transition group-hover:text-bright" />
+                </a>
+                <a href="mailto:hashirdev68@gmail.com"
+                  className="group flex items-center gap-3 rounded-2xl border border-line bg-onyx/70 px-3.5 py-3 transition duration-300 hover:-translate-y-0.5 hover:border-crimson/70 hover:shadow-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson/15 text-base text-bright ring-1 ring-crimson/40 transition group-hover:bg-crimson group-hover:text-white">
+                    <Icon name="faEnvelope" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-heading text-[10px] font-bold uppercase tracking-widest text-muted">Email</span>
+                    <span className="block truncate text-sm font-bold text-white">hashirdev68@gmail.com</span>
+                  </span>
+                  <Icon name="faArrowUpRightFromSquare" className="ml-auto shrink-0 text-[10px] text-muted transition group-hover:text-bright" />
+                </a>
+              </div>
+              <p className="mt-4 border-t border-line pt-3.5 text-center font-display text-sm font-bold tracking-tight text-white">
+                This web created by <span className="text-bright">Md. Hashir</span>
+              </p>
+            </div>
           </div>
           {cols.map(([title, links]) => (
             <nav key={title} aria-label={title}>
@@ -266,13 +354,18 @@ export function Footer() {
             <Link href="/terms" className="transition hover:text-white">Terms &amp; Conditions</Link>
             <span aria-hidden="true" className="h-3 w-px bg-line" />
             <Link href="/contact" className="transition hover:text-white">Contact</Link>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="Back to top"
+              className="group flex h-10 w-10 items-center justify-center rounded-full border border-line bg-charcoal text-bright transition duration-300 hover:border-crimson hover:bg-crimson hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
+              <Icon name="faArrowUpRightFromSquare" className="-rotate-45 text-xs transition group-hover:-translate-y-0.5" />
+            </button>
           </nav>
         </div>
       </div>
 
       {/* editorial wordmark */}
       <div aria-hidden="true" className="mask-fade-b relative select-none overflow-hidden">
-        <p className="whitespace-nowrap text-center font-display text-[clamp(3.4rem,11.5vw,11rem)] font-bold leading-[0.92] tracking-mega">
+        <p data-footer-word className="whitespace-nowrap text-center font-display text-[clamp(2.6rem,9.6vw,10rem)] font-bold leading-[0.92] tracking-mega">
           <span className="text-outline">SAFEROUTE</span>{' '}
           <span className="text-outline-crimson">KARACHI</span>
         </p>

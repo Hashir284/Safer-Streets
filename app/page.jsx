@@ -103,7 +103,7 @@ function Hero({ stats }) {
   }, []);
 
   return (
-    <section ref={ref} className="noise relative overflow-hidden">
+    <section ref={ref} className="noise relative overflow-hidden bg-[#050505]">
       <div className="absolute inset-0" aria-hidden="true">
         <div className="hero-bg absolute -inset-y-24 inset-x-0">
           <Image src={IMAGES.hero} alt="" fill priority className="object-cover" sizes="100vw" />
@@ -125,7 +125,7 @@ function Hero({ stats }) {
               Report · Respond · Protect
             </p>
             <h1 aria-label="Safer Streets. Smarter Karachi."
-              className="mt-6 font-display text-[clamp(1.55rem,8.4vw,4.9rem)] font-bold leading-[0.98] tracking-mega text-white">
+              className="hero-title-glow mt-6 font-display text-[clamp(1.55rem,8.4vw,4.9rem)] font-bold leading-[0.98] tracking-mega text-white">
               <SplitLine text="SAFER STREETS." />
               <SplitLine text="SMARTER KARACHI." className="text-bright" />
             </h1>
@@ -193,6 +193,15 @@ function Hero({ stats }) {
           </span>
           <span className="font-heading text-[11px] font-bold uppercase tracking-eyebrow">Scroll — the city is reporting</span>
           <span className="hairline flex-1" />
+          <span className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+            <svg viewBox="0 0 100 100" className="spin-slow absolute inset-0 h-full w-full" aria-hidden="true">
+              <defs><path id="srk-circle" d="M 50,50 m -38,0 a 38,38 0 1,1 76,0 a 38,38 0 1,1 -76,0" /></defs>
+              <text className="fill-soft/70 font-heading text-[10.5px] font-bold uppercase" letterSpacing="3.5">
+                <textPath href="#srk-circle">Report · Respond · Protect · Karachi ·</textPath>
+              </text>
+            </svg>
+            <Icon name="faShieldHalved" className="text-lg text-bright" />
+          </span>
           <span className="font-heading text-[11px] font-bold uppercase tracking-eyebrow">Karachi · 14 areas</span>
         </div>
       </div>
@@ -220,6 +229,53 @@ function HazardTicker() {
         {row(true)}
       </div>
     </div>
+  );
+}
+
+/* ================= Portal command strip ================= */
+function PortalStrip() {
+  const portals = [
+    ['faUser', 'Citizen Portal', 'Report hazards, track repairs, save locations.', '01'],
+    ['faLandmark', 'Authority Control', 'Verify reports, set priority, assign teams.', '02'],
+    ['faHelmetSafety', 'Field Operations', 'Accept tasks, submit before/after proof.', '03'],
+    ['faCrown', 'Super Admin', 'Users, roles, analytics and audit command.', '04'],
+  ];
+  return (
+    <section aria-label="Four role portals" className="relative overflow-hidden border-b border-line bg-[#0A0A0A]">
+      <div aria-hidden="true" className="crimson-glow pointer-events-none absolute inset-0 opacity-70" />
+      <div className="relative mx-auto max-w-shell px-4 py-12 sm:px-6 lg:px-10 lg:py-16">
+        <Reveal className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow-plain"><Icon name="faBolt" /> One platform · Four portals</p>
+            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Every role. <span className="text-bright">One command system.</span>
+            </h2>
+          </div>
+          <Link href="/login" className="btn-outline btn-sm">
+            <Icon name="faBolt" className="text-bright" /> Try one-tap demo login
+          </Link>
+        </Reveal>
+        <div className="mt-8 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          {portals.map(([icon, title, body, num], i) => (
+            <Reveal key={title} delay={i * 0.08}>
+              <Link href="/login"
+                className="group relative block h-full overflow-hidden rounded-3xl border border-line bg-onyx/80 p-5 transition duration-500 hover:-translate-y-1 hover:border-crimson/70 hover:shadow-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson">
+                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-gradient-to-r from-crimson to-bright transition duration-500 group-hover:scale-x-100" />
+                <span className="flex items-start justify-between">
+                  <span className="icon-tile"><Icon name={icon} /></span>
+                  <span aria-hidden="true" className="index-num text-3xl">{num}</span>
+                </span>
+                <span className="mt-4 block font-display text-lg font-bold text-white">{title}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted">{body}</span>
+                <span className="mt-4 flex items-center gap-1.5 font-heading text-[11px] font-bold uppercase tracking-wider text-bright">
+                  Enter portal <Icon name="faArrowRight" className="text-[9px] transition group-hover:translate-x-1" />
+                </span>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -329,6 +385,7 @@ export default function HomePage() {
         <Hero stats={stats} />
         {/* 02 · Ticker */}
         <HazardTicker />
+        <PortalStrip />
         {/* 03 · Live stats */}
         <StatsBand stats={stats} />
 

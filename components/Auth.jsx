@@ -179,28 +179,57 @@ function SuccessPanel({ icon = 'faCircleCheck', title, children }) {
   );
 }
 
+/* One-tap demo accounts (owner-ordered). Passwords come ONLY from
+   NEXT_PUBLIC_DEMO_* env vars set in the hosting dashboard — never committed.
+   A card renders only when its env password is present. */
+const DEMO_ACCOUNTS = [
+  { role: 'admin', label: 'Super Admin', icon: 'faCrown', email: 'admin@saferoute.pk', password: process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD, blurb: 'Full system control' },
+  { role: 'authority', label: 'Municipal Authority', icon: 'faLandmark', email: 'authority@saferoute.pk', password: process.env.NEXT_PUBLIC_DEMO_AUTHORITY_PASSWORD, blurb: 'Verify & assign reports' },
+  { role: 'field-team', label: 'Field Team', icon: 'faHelmetSafety', email: 'fieldteam@saferoute.pk', password: process.env.NEXT_PUBLIC_DEMO_FIELD_TEAM_PASSWORD, blurb: 'Complete assigned work' },
+  { role: 'citizen', label: 'Citizen', icon: 'faUser', email: 'citizen@saferoute.pk', password: process.env.NEXT_PUBLIC_DEMO_CITIZEN_PASSWORD, blurb: 'Report & track hazards' },
+].filter((d) => d.password);
+
 export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [form, setForm] = useState({ email: '', password: '', remember: true });
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState('');
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const doLogin = async (credentials) => {
     setBusy(true); setError('');
     try {
-      const data = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify(form) });
+      const data = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify(credentials) });
       setDone(true);
       toast(data.message);
       const next = new URLSearchParams(window.location.search).get('next');
       router.push(next && next.startsWith('/') ? next : data.redirect);
       router.refresh();
+      return true;
     } catch (err) {
       setError(err.message);
       toast(err.message, 'error');
+      return false;
     } finally { setBusy(false); }
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    await doLogin(form);
+  };
+
+  const demoLogin = async (demo) => {
+    if (busy || done) return;
+    setDemoBusy(demo.role);
+    setError('');
+    // Fill the inputs visibly first, then sign in.
+    setForm({ email: demo.email, password: demo.password, remember: true });
+    toast(`Signing in as ${demo.label}…`);
+    await new Promise((r) => setTimeout(r, 450));
+    const ok = await doLogin({ email: demo.email, password: demo.password, remember: true });
+    if (!ok) setDemoBusy('');
   };
 
   return (
@@ -236,6 +265,56 @@ export function LoginForm() {
           <Link href="/register" className="font-bold text-bright hover:text-white">Create a citizen account</Link>
         </p>
       </form>
+
+      {DEMO_ACCOUNTS.length > 0 && (
+        <section aria-label="Demo accounts" className="mt-8">
+          <div className="flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-crimson/60" />
+            <span className="flex items-center gap-2 font-heading text-[10px] font-bold uppercase tracking-[0.24em] text-bright">
+              <Icon name="faBolt" /> Demo Accounts — One Tap Login
+            </span>
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-crimson/60" />
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+            {DEMO_ACCOUNTS.map((demo) => {
+              const loading = demoBusy === demo.role;
+              return (
+                <button key={demo.role} type="button" onClick={() => demoLogin(demo)}
+                  disabled={busy || done} aria-busy={loading}
+                  aria-label={`Sign in as demo ${demo.label}`}
+                  className="group relative overflow-hidden rounded-2xl border border-line bg-charcoal/90 p-4 text-left shadow-premium transition duration-300 hover:-translate-y-0.5 hover:border-crimson/70 hover:shadow-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson disabled:cursor-not-allowed disabled:opacity-60">
+                  <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-crimson to-bright opacity-70 transition group-hover:opacity-100" aria-hidden="true" />
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson/15 text-base text-bright ring-1 ring-crimson/40 transition group-hover:bg-crimson group-hover:text-white">
+                      {loading ? <span className="spinner" aria-hidden="true" /> : <Icon name={demo.icon} />}
+                    </span>
+                    <span className="flex items-center gap-1 rounded-full border border-line bg-onyx/70 px-2 py-0.5 font-heading text-[9px] font-bold uppercase tracking-widest text-muted">
+                      <Icon name="faBolt" className="text-[8px] text-bright" /> Demo
+                    </span>
+                  </span>
+                  <span className="mt-3 block font-heading text-sm font-bold text-white">{demo.label}</span>
+                  <span className="block text-[11px] text-muted">{demo.blurb}</span>
+                  <span className="mt-2.5 flex items-center gap-1.5 text-xs text-soft/90">
+                    <Icon name="faEnvelope" className="shrink-0 text-[10px] text-bright/80" />
+                    <span className="truncate">{demo.email}</span>
+                  </span>
+                  <span className="mt-1 flex items-center gap-1.5 text-xs text-soft/90">
+                    <Icon name="faLock" className="shrink-0 text-[10px] text-bright/80" />
+                    <span className="truncate font-mono text-[11px]">{demo.password}</span>
+                  </span>
+                  <span className="mt-3 flex items-center gap-1.5 font-heading text-[11px] font-bold uppercase tracking-wider text-bright">
+                    {loading ? 'Signing in…' : <>Tap to sign in <Icon name="faArrowRight" className="text-[9px] transition group-hover:translate-x-0.5" /></>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted">
+            <Icon name="faCircleInfo" className="text-bright/70" />
+            Demo accounts for exploring every portal — tap a card to enter instantly.
+          </p>
+        </section>
+      )}
     </AuthShell>
   );
 }

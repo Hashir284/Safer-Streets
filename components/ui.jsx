@@ -17,8 +17,9 @@ import {
   faScroll, faStar, faArrowRight, faPlus, faFilter, faDownload, faPrint,
   faEye, faEyeSlash, faLock, faEnvelope, faPhone, faCalendarDays,
   faChevronLeft, faChevronRight, faArrowLeft, faCheck, faArrowUpRightFromSquare,
-  faSliders, faInbox, faCircleExclamation,
+  faSliders, faInbox, faCircleExclamation, faCrown, faLandmark,
 } from '@fortawesome/free-solid-svg-icons';
+import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { statusTone } from '@/lib/constants';
 
 export const ICONS = {
@@ -34,7 +35,7 @@ export const ICONS = {
   faScroll, faStar, faArrowRight, faPlus, faFilter, faDownload, faPrint,
   faEye, faEyeSlash, faLock, faEnvelope, faPhone, faCalendarDays,
   faChevronLeft, faChevronRight, faArrowLeft, faCheck, faArrowUpRightFromSquare,
-  faSliders, faInbox, faCircleExclamation,
+  faSliders, faInbox, faCircleExclamation, faCrown, faLandmark, faWhatsapp,
 };
 
 export function Icon({ name, className = '' }) {
